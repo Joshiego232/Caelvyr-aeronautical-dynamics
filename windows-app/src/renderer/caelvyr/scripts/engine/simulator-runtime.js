@@ -7615,6 +7615,41 @@ function makeSatelliteGroundTexture() {
   document.getElementById('skybound-controller-reset').addEventListener('click',()=>{skyboundControllerSettings=skyboundControllerCloneDefaults();skyboundControllerSave();skyboundControllerRefreshBindings();skyboundControllerMessage.textContent='Default keyboard and controller bindings restored.';});
   skyboundControllerRefreshBindings();
   
+  let adaptiveSampleSeconds = 0;
+  let adaptiveSampleFrames = 0;
+  let adaptiveSlowSamples = 0;
+  let adaptiveFastSamples = 0;
+  function updateAdaptiveResolution(dt) {
+    if (!adaptiveResolutionEnabled) return;
+    adaptiveSampleSeconds += dt;
+    adaptiveSampleFrames++;
+    if (adaptiveSampleSeconds < 2.0) return;
+    const fps = adaptiveSampleFrames / Math.max(0.001, adaptiveSampleSeconds);
+    adaptiveSampleSeconds = 0;
+    adaptiveSampleFrames = 0;
+    if (fps < 27) {
+      adaptiveSlowSamples++;
+      adaptiveFastSamples = 0;
+    } else if (fps > 46) {
+      adaptiveFastSamples++;
+      adaptiveSlowSamples = 0;
+    } else {
+      adaptiveSlowSamples = 0;
+      adaptiveFastSamples = 0;
+    }
+    let changed = false;
+    if (adaptiveSlowSamples >= 2 && adaptiveResolutionScale > 0.62) {
+      adaptiveResolutionScale = Math.max(0.62, adaptiveResolutionScale - 0.08);
+      adaptiveSlowSamples = 0;
+      changed = true;
+    } else if (adaptiveFastSamples >= 3 && adaptiveResolutionScale < 1) {
+      adaptiveResolutionScale = Math.min(1, adaptiveResolutionScale + 0.04);
+      adaptiveFastSamples = 0;
+      changed = true;
+    }
+    if (changed) applyRenderResolution();
+  }
+
   function animate() {
     if (simCrashed) return;
     requestAnimationFrame(animate);
@@ -7661,6 +7696,9 @@ function makeSatelliteGroundTexture() {
 
     updateAircraftAnim(dt);
     updateGlobalStorm(dt);
+    treeWindUniforms.time.value += dt * (0.65 + currentTurbulence * 1.9);
+    treeWindUniforms.strength.value = 0.42 + currentTurbulence * 0.82;
+    updateAdaptiveResolution(dt);
     updateCityStreaming(dt);
     updateCityTileVisibility(dt);
     updateTouchUI();
@@ -7698,8 +7736,8 @@ function makeSatelliteGroundTexture() {
     qualityKey = key; Q = QUALITY[key];
     savePref('quality', key);
     // resolution
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.resCap) * Q.res);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    adaptiveResolutionScale = 1;
+    applyRenderResolution();
     // view distance
     camera.far = Q.far; camera.updateProjectionMatrix();
     scene.fog.near = Math.min(scene.fog.near, Q.fogNear); scene.fog.far = Math.min(scene.fog.far, Q.fogFar);
@@ -7737,20 +7775,55 @@ function makeSatelliteGroundTexture() {
   let touchMode = loadPref('touchMode', 'auto');         // auto | on | off
   let invertStickY = loadPref('invertY', '0') === '1';
   let touchEnabled = false;
+  function applyForestDensity() {
+    [pine, decid, autumn, palm].forEach((rec) => {
+      rec.batches.forEach((batch) => {
+        const count = Math.floor(batch.n * forestDensityScale);
+        batch.trunkInst.count = count;
+        batch.canopyInst.count = count;
+        batch.midInst.count = count;
+        batch.farInst.count = count;
+      });
+    });
+  }
+  function setForestDensity(key) {
+    if (!FOREST_DENSITY[key]) return;
+    forestDensityKey = key;
+    forestDensityScale = FOREST_DENSITY[key].scale;
+    savePref('forestDensity', key);
+    applyForestDensity();
+    updateGfxButtons();
+  }
+  function setAdaptiveResolution(enabled) {
+    adaptiveResolutionEnabled = !!enabled;
+    savePref('adaptiveResolution', adaptiveResolutionEnabled ? '1' : '0');
+    adaptiveResolutionScale = 1;
+    applyRenderResolution();
+    updateGfxButtons();
+  }
   function gfxPanelHTML() {
-    const seg = QUALITY_ORDER.map((k) => `<button data-q="${k}" class="${k === qualityKey ? 'on' : ''}">${QUALITY[k].label}</button>`).join('');
-    const tm = ['auto', 'on', 'off'].map((k) => `<button data-tm="${k}" class="${k === touchMode ? 'on' : ''}">${k.toUpperCase()}</button>`).join('');
-    return `<div class="mm-seg gfx-q">${seg}</div><p class="gfx-note" id="gfx-desc">${Q.desc}</p>
-      <p class="mm-note">On-screen touch controls</p><div class="mm-seg gfx-tm">${tm}</div>
-      <p class="mm-note">Stick pitch</p><div class="mm-seg gfx-inv"><button data-inv="0" class="${!invertStickY ? 'on' : ''}">DRAG DOWN = NOSE UP</button><button data-inv="1" class="${invertStickY ? 'on' : ''}">INVERTED</button></div>`;
+    const seg = QUALITY_ORDER.map((k) => '<button data-q="' + k + '" class="' + (k === qualityKey ? 'on' : '') + '">' + QUALITY[k].label + '</button>').join('');
+    const density = FOREST_DENSITY_ORDER.map((k) => '<button data-forest="' + k + '" class="' + (k === forestDensityKey ? 'on' : '') + '">' + FOREST_DENSITY[k].label + '</button>').join('');
+    const adaptive = '<button data-adaptive="1" class="' + (adaptiveResolutionEnabled ? 'on' : '') + '">ON</button><button data-adaptive="0" class="' + (!adaptiveResolutionEnabled ? 'on' : '') + '">OFF</button>';
+    const tm = ['auto', 'on', 'off'].map((k) => '<button data-tm="' + k + '" class="' + (k === touchMode ? 'on' : '') + '">' + k.toUpperCase() + '</button>').join('');
+    return '<div class="mm-seg gfx-q">' + seg + '</div><p class="gfx-note" id="gfx-desc">' + Q.desc + '</p>' +
+      '<p class="mm-note">Forest density · independent of graphics quality</p><div class="mm-seg gfx-forest">' + density + '</div>' +
+      '<p class="mm-note">Adaptive resolution · lowers render scale when frame rate drops</p><div class="mm-seg gfx-adaptive">' + adaptive + '</div>' +
+      '<p class="mm-note">On-screen touch controls</p><div class="mm-seg gfx-tm">' + tm + '</div>' +
+      '<p class="mm-note">Stick pitch</p><div class="mm-seg gfx-inv"><button data-inv="0" class="' + (!invertStickY ? 'on' : '') + '">DRAG DOWN = NOSE UP</button><button data-inv="1" class="' + (invertStickY ? 'on' : '') + '">INVERTED</button></div>' +
+      '<p class="gfx-note">Terrain texture resolution is selected at startup; restart after changing graphics quality to load its full texture budget.</p>';
   }
   function wireGfx(root) {
     root.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { applyQuality(b.dataset.q); }));
+    root.querySelectorAll('[data-forest]').forEach((b) => b.addEventListener('click', () => { setForestDensity(b.dataset.forest); }));
+    root.querySelectorAll('[data-adaptive]').forEach((b) => b.addEventListener('click', () => { setAdaptiveResolution(b.dataset.adaptive === '1'); }));
     root.querySelectorAll('[data-tm]').forEach((b) => b.addEventListener('click', () => { setTouchMode(b.dataset.tm); }));
     root.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invertStickY = b.dataset.inv === '1'; savePref('invertY', invertStickY ? '1' : '0'); updateGfxButtons(); }));
   }
   function updateGfxButtons() {
     document.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === qualityKey));
+    document.querySelectorAll('[data-forest]').forEach((b) => b.classList.toggle('on', b.dataset.forest === forestDensityKey));
+    document.querySelectorAll('[data-adaptive]').forEach((b) => b.classList.toggle('on', (b.dataset.adaptive === '1') === adaptiveResolutionEnabled));
     document.querySelectorAll('[data-tm]').forEach((b) => b.classList.toggle('on', b.dataset.tm === touchMode));
     document.querySelectorAll('[data-inv]').forEach((b) => b.classList.toggle('on', (b.dataset.inv === '1') === invertStickY));
     document.querySelectorAll('#gfx-desc').forEach((n) => { n.textContent = Q.desc; });
