@@ -2,7 +2,7 @@
 
 ### Android Flight Simulation | Aviation Technology | Interactive Flight
 
-Caelvyr Aeronautical Dynamics is an Android-based flight simulator focused on delivering an accessible, interactive aviation experience through a dedicated mobile application.
+Caelvyr Aeronautical Dynamics is a web-based flight simulator being packaged for Android, Linux desktops and Chromebook Linux environments. The project preserves a shared simulator experience while adding a desktop application and local data services.
 
 Designed for mobile devices, the simulator brings aircraft operation and virtual flight into a convenient format, with an emphasis on usability, responsive controls, and a clear interface suited to the demands of flight simulation on Android.
 
@@ -41,7 +41,7 @@ A Linux desktop package is being added alongside the existing Android and Window
 
 The Linux workflow is **Build Caelvyr Linux and Chromebook Packages**. It produces Debian packages for x86_64 and ARM64, plus an x86_64 AppImage. On ChromeOS, use the Debian package that matches the Chromebook CPU from its Linux development environment.
 
-The desktop profile and flight records are stored locally on the device. The first desktop release does not include cloud accounts, cross-device synchronization or automatic flight telemetry logging. See [DESKTOP-APP.md](DESKTOP-APP.md) for development and installation details.
+The desktop source is divided into Electron main-process code, an Express server/API, and a multi-file renderer. The renderer HTML shell references extracted CSS and JavaScript files instead of embedding the entire simulator in one HTML file. The desktop profile and flight records are stored locally; cloud accounts, cross-device synchronization and automatic flight telemetry logging are not included yet. See [DESKTOP-APP.md](DESKTOP-APP.md) for the source layout and development steps.
 
 ## Project Status
 
