@@ -1,0 +1,36 @@
+/* CAELVYR 1.1.0 premium aeronautical flight-deck interface */
+#menu-screen.mm{background:radial-gradient(ellipse at 52% 42%,#162a36 0%,#0a131b 48%,#05090e 100%)!important;color:#e9eef0!important;font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif!important}
+#menu-screen .mm-top{display:flex!important;align-items:center!important;gap:20px!important;padding:18px clamp(14px,2.4vw,36px)!important;background:linear-gradient(180deg,#101d27f5,#0a141de8)!important;border-bottom:1px solid #c7a56a55!important;box-shadow:0 12px 34px #0005!important;backdrop-filter:blur(20px)!important}
+#menu-screen .mm-title{font-size:clamp(15px,1.45vw,21px)!important;font-weight:850!important;letter-spacing:.24em!important;color:#f2f2e9!important;text-transform:uppercase!important}
+#menu-screen .mm-sub{font-size:10px!important;letter-spacing:.20em!important;text-transform:uppercase!important;color:#9daeb7!important}
+#menu-screen .mm-hint{color:#a4b2bb!important;font-size:10px!important;letter-spacing:.08em!important}
+#menu-screen .mm-tabs{display:flex!important;gap:5px!important;padding:5px!important;background:#050c12c9!important;border:1px solid #71818c38!important;border-radius:7px!important}
+#menu-screen .mm-tabs button{font-size:10px!important;letter-spacing:.13em!important;font-weight:800!important;color:#a9b6bd!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;transition:background .18s,border-color .18s,color .18s!important}
+#menu-screen .mm-tabs button:hover{color:#f5e8c9!important;border-color:#bd9f6c55!important;background:#c4a36b12!important}
+#menu-screen .mm-tabs button.active{background:linear-gradient(135deg,#d6c091,#b99b64)!important;color:#10161a!important;border-color:#edd7a0!important;box-shadow:0 4px 18px #c4a46b22!important}
+#menu-screen .mm-main{display:flex!important;gap:clamp(12px,1.6vw,24px)!important;padding:clamp(12px,1.7vw,24px)!important;align-items:stretch!important}
+#menu-screen .mm-panel{width:min(410px,34vw)!important;padding:clamp(15px,1.7vw,24px)!important;border:1px solid #a8b6bf25!important;border-top-color:#c2a36b6b!important;border-radius:8px!important;background:linear-gradient(145deg,#17232bf5,#0b141cf5 68%,#0a1117f5)!important;box-shadow:0 18px 55px #0007,inset 0 1px #ffffff08!important;backdrop-filter:blur(18px)!important}
+#menu-screen .mm-panel h3,#menu-screen .mm-panel .mm-cat{color:#d2b77d!important;font:850 10px ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:.18em!important;text-transform:uppercase!important}
+#menu-screen .mm-panel h2{font-size:clamp(22px,2vw,32px)!important;line-height:1.08!important;letter-spacing:-.035em!important;font-weight:780!important;color:#f2f1e9!important}
+#menu-screen .mm-desc{color:#aab7bd!important;font-size:12px!important;line-height:1.65!important}
+#menu-screen .mm-item{position:relative!important;display:block!important;overflow:hidden!important;border:1px solid #9aabb522!important;border-radius:6px!important;background:linear-gradient(105deg,#202e37e8,#111c24f2)!important;padding:13px 14px!important;color:#e7eceb!important;box-shadow:inset 3px 0 transparent!important;transition:transform .16s,border-color .16s,background .16s!important}
+#menu-screen .mm-item:hover{transform:translateX(2px)!important;border-color:#bca16d88!important;background:linear-gradient(105deg,#293a43,#13232c)!important}
+#menu-screen .mm-item.sel{border-color:#d0b77f!important;background:linear-gradient(105deg,#5c5038a8,#1c2a31)!important;box-shadow:inset 3px 0 #ddc28a,0 0 0 1px #d7bc8130!important}
+#menu-screen .mm-item .t{color:#f1f1e9!important;font-size:13px!important;font-weight:790!important;letter-spacing:.02em!important}
+#menu-screen .mm-item .g,#menu-screen .mm-item .m{color:#97a9b2!important;font-size:10px!important;letter-spacing:.06em!important}
+#menu-screen .mm-act{background:linear-gradient(135deg,#e1cc9d,#bb9f69)!important;color:#10161a!important;border:1px solid #f0d9a8!important;border-radius:5px!important;font-weight:850!important;letter-spacing:.11em!important}
+#menu-screen .mm-bottom{background:linear-gradient(180deg,#0b141bdc,#060b10f7)!important;border-top:1px solid #bda16b40!important;padding:13px clamp(14px,2.4vw,36px) max(15px,env(safe-area-inset-bottom))!important}
+#menu-screen .mm-start{background:linear-gradient(135deg,#ead5a4,#c0a26a)!important;color:#10161b!important;border:1px solid #f5e5bd!important;border-radius:5px!important;padding:15px 25px!important;font-size:12px!important;font-weight:950!important;letter-spacing:.17em!important;text-transform:uppercase!important;box-shadow:0 9px 28px #bd9c5c27!important}
+#menu-screen .mm-start:hover{filter:brightness(1.08)!important;transform:translateY(-1px)!important}
+#menu-screen input,#menu-screen select,#menu-screen textarea{background:#0b151c!important;border:1px solid #71818b70!important;border-radius:5px!important;color:#e8efed!important;accent-color:#d1b277!important}
+#menu-screen input:focus,#menu-screen select:focus,#menu-screen textarea:focus{outline:1px solid #d2b579!important;border-color:#d2b579!important}
+#menu-screen .mm-worldmap-card{background:#08131bbf!important;border-color:#b9a16d55!important;border-radius:6px!important}
+.mm-world-map{background:#0b202b!important;border-color:#b9a16d66!important;border-radius:5px!important}
+.mm-map-actions button{background:#17252d!important;border-color:#8799a54f!important;border-radius:4px!important;color:#e1e8e6!important;letter-spacing:.07em!important}
+.mm-map-actions button:hover{background:#4b4536!important;border-color:#d2b477!important}
+.mm-worldmap-selected{background:#c2a36b12!important;border-color:#c4a36b66!important;color:#e6d9b9!important;border-radius:4px!important}
+#pause-screen{background:radial-gradient(ellipse at 50% 26%,#1a2a33f7,#05090dfd 74%)!important}
+#pause-screen h1{color:#e4cf9e!important;letter-spacing:.24em!important;font-size:clamp(20px,3vw,32px)!important}
+#pause-screen .menu-btn{background:linear-gradient(135deg,#e5d0a2,#bea06b)!important;color:#11171b!important;border-radius:5px!important;font-weight:850!important;letter-spacing:.11em!important}
+#pause-screen .menu-btn.secondary{background:#17242ce8!important;color:#d9e0df!important;border:1px solid #9dabb64e!important}
+@media(max-width:900px){#menu-screen .mm-top{gap:10px!important;padding:11px!important}#menu-screen .mm-tabs{width:100%!important;overflow-x:auto!important}#menu-screen .mm-tabs button{flex:0 0 auto!important;font-size:9px!important;letter-spacing:.06em!important}#menu-screen .mm-main{gap:10px!important;padding:8px!important}#menu-screen .mm-panel{width:auto!important;padding:13px!important}#menu-screen .mm-start{width:100%!important}#menu-screen .mm-bottom{gap:9px!important}#menu-screen .mm-map-actions{flex-wrap:wrap!important}#menu-screen .mm-map-actions button{min-width:44%!important}}

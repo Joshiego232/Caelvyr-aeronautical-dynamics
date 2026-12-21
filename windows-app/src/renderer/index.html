@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<!-- SKYBOUND_CONTROLLER_SUPPORT_V1 · Creator: Skybound Systems -->
+<!-- SKYBOUND_REPLAY_MODE_V1 · Creator: Skybound Systems -->
+<!-- SKYBOUND_WORLD_TILES_PATCH_V5_GEOFS_MAP · Creator: Skybound Systems -->
+<!-- SKYBOUND_WORLD_TILES_PATCH_V4_GEOFS_MAP · Creator: Skybound Systems --><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#071522">
+<meta name="application-name" content="Caelvyr Aeronautical Dynamics">
+<meta name="description" content="Caelvyr Aeronautical Dynamics — a detailed browser-based flight simulation experience.">
+<title>CAELVYR — Aeronautical Dynamics</title>
+<link rel="stylesheet" href="caelvyr/styles/inline-001.css">
+<link rel="stylesheet" href="caelvyr/styles/inline-002.css">
+
+<link rel="stylesheet" href="caelvyr/styles/inline-003.css" id="caelvyr-aeronautical-theme-v1">
+<link rel="stylesheet" href="caelvyr/styles/features/premium-flight-deck.css">
+
+</head>
+<body class="cv-title-locked">
+
+
+<!-- CAELVYR APP SHELL · V1.1.0 -->
+<div id="cv-intro-screen" class="cv-shell" aria-label="Caelvyr introduction">
+  <div class="cv-atmosphere"></div>
+  <div class="cv-intro-card">
+    <div class="cv-mark">▲</div>
+    <div class="cv-micro">Skybound Systems presents</div>
+    <div class="cv-intro-title">CAELVYR</div>
+    <div class="cv-intro-sub">Aeronautical Dynamics</div>
+    <button id="cv-intro-skip" class="cv-small-button" style="margin-top:30px">INITIALIZE SYSTEMS&nbsp; ↗</button>
+    <div class="cv-intro-footer">FLIGHT OPERATIONS SYSTEMS · BUILD 1.0.0</div>
+  </div>
+</div>
+<div id="cv-boot-loading" class="cv-shell hidden" aria-live="polite">
+  <div class="cv-atmosphere"></div>
+  <div class="cv-loader"><div class="cv-loader-card">
+    <div class="cv-loader-top"><span>CAELVYR / STARTUP SEQUENCE</span><span id="cv-boot-percent">00%</span></div>
+    <div class="cv-loader-title">Preparing your flight deck</div>
+    <div class="cv-loader-message" id="cv-boot-message">Initializing flight systems…</div>
+    <div class="cv-progress"><div class="cv-progress-fill" id="cv-boot-progress"></div></div>
+    <div class="cv-loader-bottom"><span>Skybound Systems</span><span>Checking core systems</span></div>
+  </div></div>
+</div>
+<div id="cv-title-screen" class="cv-shell hidden" aria-label="Caelvyr title screen">
+  <div class="cv-atmosphere"></div>
+  <div class="cv-title-layout">
+    <header class="cv-title-top">
+      <div class="cv-wordmark"><div class="cv-mark">▲</div><div><div class="cv-wordmark-name">CAELVYR</div><div class="cv-wordmark-sub">AERONAUTICAL DYNAMICS</div></div></div>
+      <div class="cv-live-tag"><span class="cv-live-dot"></span> Flight systems ready</div>
+    </header>
+    <main class="cv-title-hero">
+      <div class="cv-eyebrow">Your world. Your aircraft. Your flight.</div>
+      <h1 class="cv-title-main">TAKE THE<br><span>CONTROLS.</span></h1>
+      <p class="cv-title-description">A living flight world built for exploration. Choose your aircraft, walk into the hangar, select an airport, and make the sky yours.</p>
+      <div class="cv-menu-actions">
+        <button id="cv-play-button" class="cv-action primary"><span>PLAY</span><span class="cv-action-symbol">↗</span></button>
+        <button id="cv-settings-button" class="cv-action"><span>SETTINGS</span><span class="cv-action-symbol">⚙</span></button>
+        <button id="cv-addons-button" class="cv-action"><span>PLUGINS, ADD-ONS & PATCHES</span><span class="cv-action-symbol">◇</span></button>
+        <button id="cv-update-button" class="cv-action"><span>CHECK FOR UPDATES</span><span class="cv-action-symbol">⇧</span></button>
+      </div>
+    </main>
+    <footer class="cv-title-foot">
+      <div class="cv-title-foot-left"><div class="cv-release"><strong id="cv-release-version">release V1.0.0</strong><span> &nbsp;·&nbsp; SKYBOUND SYSTEMS</span></div><button id="cv-changelog-button" class="cv-link-btn">CHANGELOG ↗</button></div>
+      <div class="cv-title-foot-right"><span style="font-size:9px;letter-spacing:.12em;color:rgba(230,246,255,.3)">MOBILE EDITION</span></div>
+    </footer>
+  </div>
+</div>
+<div id="cv-settings-modal" class="cv-shell cv-settings-modal hidden" role="dialog" aria-modal="true" aria-label="Settings hub">
+  <div class="cv-dialog">
+    <header class="cv-dialog-head"><div><div class="cv-dialog-kicker">Flight deck configuration</div><div class="cv-dialog-title">Settings Hub</div></div><button id="cv-settings-close" class="cv-close" aria-label="Close settings">×</button></header>
+    <nav class="cv-settings-tabs" aria-label="Settings categories">
+      <button class="active" data-cv-settings-tab="graphics">GRAPHICS & DISPLAY</button><button data-cv-settings-tab="flight">FLIGHT STYLE</button><button data-cv-settings-tab="controls">CONTROLS</button><button data-cv-settings-tab="updates">UPDATES</button>
+    </nav>
+    <div class="cv-settings-body">
+      <section id="cv-settings-page-graphics" class="cv-settings-page active">
+        <div class="cv-settings-section"><h3>Rendering quality</h3><p>Adjust the visual quality to balance clarity, frame rate, and battery use.</p><div id="cv-settings-gfx-options"></div></div>
+        <div class="cv-settings-section"><h3>Display & interface</h3><p>Set up on-screen touch controls for your device.</p><div class="cv-button-row"><button id="cv-touch-auto" class="cv-small-button">Touch controls: Automatic</button><button id="cv-touch-on" class="cv-small-button">Always on</button><button id="cv-touch-off" class="cv-small-button">Turn off</button></div><div class="cv-button-row"><button id="cv-fullscreen-button" class="cv-small-button">Toggle fullscreen</button></div></div>
+      </section>
+      <section id="cv-settings-page-flight" class="cv-settings-page">
+        <div class="cv-settings-section"><h3>Flight model</h3><p>Choose how much assistance the simulator provides. Assisted flight helps coordinate turns, stabilizes flight, and softens stalls. Realistic flight leaves more of the aircraft handling to you.</p><div class="cv-button-row"><button id="cv-flight-assisted" class="cv-small-button primary">ASSISTED</button><button id="cv-flight-realistic" class="cv-small-button">REALISTIC</button></div><div id="cv-flight-style-status" class="cv-status">Assisted flight is selected.</div></div>
+        <div class="cv-settings-section"><h3>Weather & conditions</h3><p>Choose weather on the Flight Setup screen before starting a flight.</p><div class="cv-status">Your selected weather is retained when you move between setup steps.</div></div>
+      </section>
+      <section id="cv-settings-page-controls" class="cv-settings-page">
+        <div class="cv-settings-section"><h3>Keyboard & controller</h3><p>Remap keyboard keys, gamepad axes, inversion, and controller buttons. Connect your controller before configuring gamepad inputs.</p><div class="cv-button-row"><button id="cv-open-controller-settings" class="cv-small-button primary">OPEN KEYBOARD & CONTROLLER BINDINGS ↗</button></div></div>
+        <div class="cv-settings-section"><h3>On-screen controls</h3><p>Touch controls can be set to Automatic, Always on, or Off in Graphics & Display.</p></div>
+      </section>
+      <section id="cv-settings-page-updates" class="cv-settings-page">
+        <div class="cv-settings-section"><h3>Online update source</h3><p>Set your public GitHub repository once. New builds are published as a rolling <b>mobile-latest</b> release. Use the repository URL or the short <code>owner/repository</code> form.</p><div class="cv-settings-row"><label for="cv-update-repo">GitHub repository</label><input id="cv-update-repo" class="cv-text-input" type="url" placeholder="https://github.com/your-name/caelvyr-aeronautical-dynamics" autocomplete="url" /></div><div class="cv-button-row"><button id="cv-save-update-repo" class="cv-small-button">SAVE REPOSITORY</button><button id="cv-check-update-settings" class="cv-small-button primary">CHECK FOR UPDATES</button></div><div id="cv-update-status" class="cv-status" aria-live="polite">Update checking needs your GitHub repository configured once. The game itself still works offline.</div><div id="cv-update-download-row" class="cv-button-row" style="display:none"><button id="cv-download-update" class="cv-small-button primary">DOWNLOAD UPDATE APK ↗</button></div></div>
+        <div class="cv-settings-section"><h3>Release notes</h3><div id="cv-release-notes-preview" class="cv-status">V1.0.0 · Mobile UI/UX overhaul, guided flight setup, settings hub, and update checker.</div></div>
+      </section>
+    </div>
+    <footer class="cv-dialog-footer"><small>Settings are applied immediately. Controller mappings and most preferences are saved on this device.</small><button id="cv-settings-done" class="cv-small-button primary">DONE</button></footer>
+  </div>
+</div>
+<div id="cv-addons-modal" class="cv-shell cv-content-modal hidden" role="dialog" aria-modal="true" aria-label="Plugins and add-ons">
+  <div class="cv-dialog narrow">
+    <header class="cv-dialog-head"><div><div class="cv-dialog-kicker">Skybound Systems / Expansion library</div><div class="cv-dialog-title">Plugins, Add-ons & Patches</div></div><button id="cv-addons-close" class="cv-close" aria-label="Close add-ons">×</button></header>
+    <div class="cv-addon-grid">
+      <article class="cv-addon"><div class="cv-addon-icon">✈</div><h3>Aircraft & Liveries</h3><p>Aircraft selection, paint schemes, fleet expansion, and aircraft-specific systems.</p></article>
+      <article class="cv-addon"><div class="cv-addon-icon">◉</div><h3>Replay Mode</h3><p>Review a recent flight, scrub the timeline, and return to the live aircraft.</p></article>
+      <article class="cv-addon"><div class="cv-addon-icon">⌖</div><h3>Navigation Map</h3><p>Interactive map view with airport focus, zoom, and navigation context.</p></article>
+      <article class="cv-addon"><div class="cv-addon-icon">⌘</div><h3>Controller Support</h3><p>Remappable keyboard controls, controller bindings, and flight inputs.</p></article>
+      <article class="cv-addon"><div class="cv-addon-icon">▦</div><h3>Flight Xpansion</h3><p>Additional business aircraft, regional jets, cargo aircraft, and aircraft systems included in this build.</p></article>
+      <article class="cv-addon"><div class="cv-addon-icon">⇧</div><h3>Patch Manager</h3><p>Updates are delivered through the app's GitHub release channel. The app does not install patches from unknown sources.</p></article>
+    </div>
+    <footer class="cv-dialog-footer"><small>Expansion listings show systems bundled in this build; a remote downloadable catalog is not yet connected.</small><div class="cv-button-row" style="margin:0"><button id="cv-addon-updates" class="cv-small-button">CHECK FOR UPDATES</button><button id="cv-addons-done" class="cv-small-button primary">DONE</button></div></footer>
+  </div>
+</div>
+<div id="cv-changelog-modal" class="cv-shell cv-content-modal hidden" role="dialog" aria-modal="true" aria-label="Changelog">
+  <div class="cv-dialog narrow"><header class="cv-dialog-head"><div><div class="cv-dialog-kicker">Version history</div><div class="cv-dialog-title">What's New</div></div><button id="cv-changelog-close" class="cv-close" aria-label="Close changelog">×</button></header><div id="cv-changelog-copy" class="cv-changelog-copy">V1.0.0 — FIRST MOBILE RELEASE
+• Animated introduction and startup loading sequence.
+• New title screen with Play, Settings, Add-ons, update checking, and changelog.
+• Guided aircraft, airport, runway/gate, and flight setup.
+• Unified graphics, touch, flight-style, and controller settings hub.
+• GitHub release-based update checker.</div><footer class="cv-dialog-footer"><small>Release notes can be refreshed from the configured GitHub release channel.</small><button id="cv-changelog-done" class="cv-small-button primary">DONE</button></footer></div>
+</div>
+<div id="cv-flight-loading" class="cv-shell hidden" aria-live="polite">
+  <div class="cv-atmosphere"></div><div class="cv-loader"><div class="cv-loader-card"><div class="cv-loader-top"><span>FLIGHT OPERATIONS / DISPATCH</span><span id="cv-flight-percent">00%</span></div><div class="cv-loader-title" id="cv-flight-loading-title">Preparing flight</div><div class="cv-loader-message" id="cv-flight-message">Synchronizing aircraft and airport data…</div><div class="cv-progress"><div class="cv-progress-fill" id="cv-flight-progress"></div></div><div class="cv-loader-bottom"><span id="cv-flight-detail">Loading terrain and systems</span><span>Skybound Systems</span></div></div></div>
+</div>
+
+<!-- ===================== MAIN MENU ===================== -->
+<div class="mm" id="menu-screen">
+  <div class="mm-vignette"></div>
+  <header class="mm-top">
+    <div class="mm-brand"><div class="mm-logo">▲</div><div><div class="mm-title">CAELVYR</div><div class="mm-sub">AERONAUTICAL DYNAMICS</div></div></div>
+    <div id="cv-wizard-kicker">01 / THE HANGAR</div><nav class="mm-tabs" id="mm-tabs">
+      <button data-tab="aircraft" class="active"><span>01</span>Aircraft</button>
+      <button data-tab="airport"><span>02</span>Airport</button>
+      <button data-tab="start"><span>03</span>Start position</button>
+      <button data-tab="conditions"><span>04</span>Conditions</button>
+    </nav>
+    <div class="mm-hint">DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-CLICK TO TOGGLE SPIN</div>
+  </header>
+  <main class="mm-main">
+    <section class="mm-panel mm-left" id="mm-left"></section>
+    <div class="mm-spacer"></div>
+    <section class="mm-panel mm-right" id="mm-right"></section>
+  </main>
+  <footer class="mm-bottom">
+    <button id="mm-back-title" type="button">← MAIN MENU</button>
+    <div class="mm-summary" id="mm-summary"></div>
+    <button id="start-btn" class="mm-start">NEXT &nbsp;→</button>
+  </footer>
+</div>
+
+<!-- ===================== PAUSE MENU ===================== -->
+<div class="overlay hidden" id="pause-screen">
+  <h1>P A U S E D</h1>
+  <div class="pause-buttons">
+    <button class="menu-btn" id="resume-btn">RESUME FLIGHT</button>
+    <button class="menu-btn secondary" id="restart-btn">RESTART AT AIRPORT</button>
+    <button class="menu-btn secondary" id="menu-btn">CHANGE AIRCRAFT / AIRPORT</button>
+    <button class="menu-btn secondary" id="cv-pause-settings-button">SETTINGS HUB</button>
+    <button class="menu-btn secondary" id="cv-pause-title-button">RETURN TO TITLE SCREEN</button>
+  </div>
+  <div id="pause-settings"></div>
+  <div class="pause-hint">ESC to resume &nbsp;|&nbsp; R resets · B brakes · X parking brake · Z reverse · F/V flaps · G gear</div>
+</div>
+
+<!-- ===================== TOUCH CONTROLS ===================== -->
+<div id="touch-ui">
+  <div id="t-stick" class="t-glass"><span class="t-cap">PITCH / ROLL</span><div id="t-knob"></div></div>
+  <div id="t-rud" class="t-glass"><span class="t-cap">RUDDER</span><div id="t-rud-knob"></div></div>
+  <div id="t-btns">
+    <button id="tb-gear" data-act="gear"><i>⛭</i>GEAR</button>
+    <button id="tb-brake" data-act="brake" class="warn"><i>◉</i>BRAKE</button>
+    <button id="tb-rev" data-act="rev" class="amber"><i>⇄</i>REV</button>
+    <button id="tb-cam" data-act="cam"><i>◎</i>CAM</button>
+    <button id="tb-park" data-act="park" class="warn"><i>P</i>PARK</button>
+    <button id="tb-map" data-act="map"><i>▦</i>MAP</button>
+    <button id="tb-cargo" data-act="cargo" class="amber"><i>⇲</i>CARGO</button><button id="tb-sidecargo" data-act="sidecargo" class="amber" style="display:none"><i>⇱</i>SIDE</button>
+    <button id="tb-nose" data-act="nose" class="amber"><i>◥</i>NOSE</button>
+  </div>
+  <div id="t-flaps" class="t-glass"><span class="t-cap">FLAPS</span>
+    <div class="t-detent" style="top:9%">UP</div><div class="t-detent" style="top:36.3%">1</div><div class="t-detent" style="top:63.6%">2</div><div class="t-detent" style="top:91%">FULL</div>
+    <div class="t-lever-knob" id="t-flaps-knob"></div></div>
+  <div id="t-thr" class="t-glass"><span class="t-cap">THR</span><div id="t-thr-fill"></div><div id="t-thr-ab"></div><div class="t-lever-knob" id="t-thr-knob"></div><div id="t-thr-val">0</div></div>
+</div>
+<div id="rotate-hint">↻ Rotate your phone to landscape for the best view<br><small>(tap to dismiss)</small></div>
+
+<!-- ===================== PAUSE BUTTON ===================== -->
+<button id="pause-btn" title="Pause">❚❚</button>
+
+<!-- ===================== LIGHTNING FLASH ===================== -->
+<div id="lightning-flash" style="transition: opacity 0.65s ease-in; opacity: 0;"></div>
+
+<!-- ===================== HUD ===================== -->
+<div id="hud">
+  <div class="panel" id="title-panel">C A E L V Y R</div>
+
+  <div class="panel" id="speed-panel">
+    <div class="label">AIRSPEED</div>
+    <div class="value"><span id="speed-val">0</span><span class="unit">kt</span></div>
+    <div class="label" style="margin-top:8px;">HDG <span id="hdg-val">000</span> · PITCH <span id="pitch-val">+0</span>°</div>
+  </div>
+
+  <div class="panel" id="alt-panel">
+    <div class="label">ALTITUDE (AGL)</div>
+    <div class="value"><span id="alt-val">0</span><span class="unit">ft</span></div>
+    <div class="label" style="margin-top:8px;">VERTICAL SPEED</div>
+    <div class="value" style="font-size:17px;"><span id="vs-val">0</span><span class="unit">fpm</span></div>
+  </div>
+
+  <div class="panel" id="throttle-panel">
+    <div class="label">THROTTLE</div>
+    <div class="value"><span id="throttle-val">0</span><span class="unit">%</span></div>
+    <div id="throttle-bar-bg"><div id="throttle-bar-fill"></div></div>
+  </div>
+
+  <div class="panel" id="help-panel">
+    <div class="label" style="margin-bottom:6px;">CONTROLS</div>
+    W / S — pitch down / up<br>
+    A / D — roll · Q / E — yaw / steer<br>
+    Shift / Ctrl — throttle up / down<br>
+    B or Space — wheel brakes (hold)<br>
+    X — parking brake · Z — reverse thrust<br>
+    F / V — flaps down / up · G — gear<br>
+    Left-drag — orbit external camera<br>
+    [ / ] — storm · R — reset<br>
+    ESC — pause
+  </div>
+
+  <div class="panel" id="wx-panel">
+    <div class="label">WEATHER</div>
+    <div class="value" id="wx-val">LIGHT STORM</div>
+  </div>
+
+  <div class="panel" id="storm-panel">
+    <div class="label">STORM STRENGTH</div>
+    <div class="value" style="font-size:15px;"><span id="storm-val">35</span><span class="unit">%</span></div>
+    <div id="storm-bar-bg"><div id="storm-bar-fill" style="width: 35%;"></div></div>
+    <input id="storm-slider" type="range" min="0" max="100" value="35">
+    <button id="storm-toggle" title="Toggle global storm">STORM ON</button>
+  </div>
+
+  <div class="panel" id="minimap-panel" aria-label="Navigation map">
+    <div id="minimap-head" aria-hidden="true"><div class="label">NAVIGATION MAP</div><button id="minimap-toggle" title="Map view toggle">MAP</button></div>
+    <canvas id="minimap" width="900" height="1000" aria-label="Zoomable navigation map with airports, roads, runways and aircraft position"></canvas>
+    <div id="minimap-controls" aria-label="Map controls">
+      <div class="map-zoom-stack"><button id="minimap-zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button id="minimap-zoom-out" title="Zoom out" aria-label="Zoom out">−</button></div>
+      <button id="minimap-recenter" title="Recenter on aircraft"><span class="recenter-dot"></span>Recenter</button>
+      <label id="minimap-path-toggle"><input id="minimap-show-path" type="checkbox"> <span>Show path</span></label>
+      <button id="minimap-airport-focus" title="Focus nearest airport">APT</button>
+    </div>
+    <div id="minimap-caption" aria-live="polite">FOLLOW AIRCRAFT · NAVIGATION</div>
+  </div>
+  <div class="panel" id="fstat"><span id="fs-gear" class="ok">GEAR DOWN</span><span id="fs-flaps" class="ok">FLAPS 1</span><span id="fs-brake" class="bad">PARK BRAKE</span><span id="fs-rev" class="hide">REVERSE</span><span id="fs-vr" class="vr">VR 0</span><span id="fs-stall" class="hide">STALL</span></div>
+
+  <div class="panel" id="plane-panel">FLYING <span id="plane-name-val">—</span> · FROM <span id="airport-name-val">—</span></div>
+
+  <svg id="horizon-line" viewBox="0 0 140 140">
+    <circle cx="70" cy="70" r="45" fill="none" stroke="#7CFC9A" stroke-width="1" opacity="0.5"></circle>
+    <line x1="20" y1="70" x2="55" y2="70" stroke="#7CFC9A" stroke-width="2"></line>
+    <line x1="85" y1="70" x2="120" y2="70" stroke="#7CFC9A" stroke-width="2"></line>
+    <circle cx="70" cy="70" r="2.5" fill="#7CFC9A"></circle>
+  </svg>
+
+  <div id="compass"><div id="compass-strip"><span style="display:inline-block;width:37.5px;text-align:center;">N</span><span style="display:inline-block;width:37.5px;text-align:center;">NNE</span><span style="display:inline-block;width:37.5px;text-align:center;">NE</span><span style="display:inline-block;width:37.5px;text-align:center;">ENE</span><span style="display:inline-block;width:37.5px;text-align:center;">E</span><span style="display:inline-block;width:37.5px;text-align:center;">ESE</span><span style="display:inline-block;width:37.5px;text-align:center;">SE</span><span style="display:inline-block;width:37.5px;text-align:center;">SSE</span><span style="display:inline-block;width:37.5px;text-align:center;">S</span><span style="display:inline-block;width:37.5px;text-align:center;">SSW</span><span style="display:inline-block;width:37.5px;text-align:center;">SW</span><span style="display:inline-block;width:37.5px;text-align:center;">WSW</span><span style="display:inline-block;width:37.5px;text-align:center;">W</span><span style="display:inline-block;width:37.5px;text-align:center;">WNW</span><span style="display:inline-block;width:37.5px;text-align:center;">NW</span><span style="display:inline-block;width:37.5px;text-align:center;">NNW</span><span style="display:inline-block;width:37.5px;text-align:center;">N</span><span style="display:inline-block;width:37.5px;text-align:center;">NNE</span><span style="display:inline-block;width:37.5px;text-align:center;">NE</span><span style="display:inline-block;width:37.5px;text-align:center;">ENE</span><span style="display:inline-block;width:37.5px;text-align:center;">E</span><span style="display:inline-block;width:37.5px;text-align:center;">ESE</span><span style="display:inline-block;width:37.5px;text-align:center;">SE</span><span style="display:inline-block;width:37.5px;text-align:center;">SSE</span><span style="display:inline-block;width:37.5px;text-align:center;">S</span><span style="display:inline-block;width:37.5px;text-align:center;">SSW</span><span style="display:inline-block;width:37.5px;text-align:center;">SW</span><span style="display:inline-block;width:37.5px;text-align:center;">WSW</span><span style="display:inline-block;width:37.5px;text-align:center;">W</span><span style="display:inline-block;width:37.5px;text-align:center;">WNW</span><span style="display:inline-block;width:37.5px;text-align:center;">NW</span><span style="display:inline-block;width:37.5px;text-align:center;">NNW</span><span style="display:inline-block;width:37.5px;text-align:center;">N</span><span style="display:inline-block;width:37.5px;text-align:center;">NNE</span><span style="display:inline-block;width:37.5px;text-align:center;">NE</span><span style="display:inline-block;width:37.5px;text-align:center;">ENE</span><span style="display:inline-block;width:37.5px;text-align:center;">E</span><span style="display:inline-block;width:37.5px;text-align:center;">ESE</span><span style="display:inline-block;width:37.5px;text-align:center;">SE</span><span style="display:inline-block;width:37.5px;text-align:center;">SSE</span><span style="display:inline-block;width:37.5px;text-align:center;">S</span><span style="display:inline-block;width:37.5px;text-align:center;">SSW</span><span style="display:inline-block;width:37.5px;text-align:center;">SW</span><span style="display:inline-block;width:37.5px;text-align:center;">WSW</span><span style="display:inline-block;width:37.5px;text-align:center;">W</span><span style="display:inline-block;width:37.5px;text-align:center;">WNW</span><span style="display:inline-block;width:37.5px;text-align:center;">NW</span><span style="display:inline-block;width:37.5px;text-align:center;">NNW</span><span style="display:inline-block;width:37.5px;text-align:center;">N</span><span style="display:inline-block;width:37.5px;text-align:center;">NNE</span><span style="display:inline-block;width:37.5px;text-align:center;">NE</span><span style="display:inline-block;width:37.5px;text-align:center;">ENE</span><span style="display:inline-block;width:37.5px;text-align:center;">E</span><span style="display:inline-block;width:37.5px;text-align:center;">ESE</span><span style="display:inline-block;width:37.5px;text-align:center;">SE</span><span style="display:inline-block;width:37.5px;text-align:center;">SSE</span><span style="display:inline-block;width:37.5px;text-align:center;">S</span><span style="display:inline-block;width:37.5px;text-align:center;">SSW</span><span style="display:inline-block;width:37.5px;text-align:center;">SW</span><span style="display:inline-block;width:37.5px;text-align:center;">WSW</span><span style="display:inline-block;width:37.5px;text-align:center;">W</span><span style="display:inline-block;width:37.5px;text-align:center;">WNW</span><span style="display:inline-block;width:37.5px;text-align:center;">NW</span><span style="display:inline-block;width:37.5px;text-align:center;">NNW</span></div></div>
+
+  <div id="msg"></div>
+  <div id="status-strip">ENGINE: <span id="engine-status">IDLE</span></div>
+</div>
+
+<script src="caelvyr/scripts/inline-001.js"></script>
+<script src="caelvyr/scripts/inline-002.js"></script>
+  <button id="skybound-map-mobile-toggle" type="button" aria-label="Toggle navigation map" title="Toggle navigation map">MAP</button>
+<script src="caelvyr/scripts/inline-003.js"></script>
+<script src="caelvyr/scripts/features/premium-flight-systems.js"></script>
+
+
+</body></html>
