@@ -13,6 +13,9 @@ try {
   // Graphics quality + device detection (must exist before the renderer is created)
   // ================================================================
   const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  const DEVICE_MEMORY_GB = Number(navigator.deviceMemory) || 0;
+  const CPU_THREADS = Number(navigator.hardwareConcurrency) || 0;
+  const IS_LOW_END = IS_TOUCH || (DEVICE_MEMORY_GB > 0 && DEVICE_MEMORY_GB <= 4) || (CPU_THREADS > 0 && CPU_THREADS <= 4);
   function loadPref(k, d) { try { const v = localStorage.getItem('skybound.' + k); return v === null ? d : v; } catch (e) { return d; } }
   function savePref(k, v) { try { localStorage.setItem('skybound.' + k, v); } catch (e) { /* private mode */ } }
   const QUALITY_ORDER = ['ultralow', 'low', 'medium', 'high', 'ultra'];
@@ -33,8 +36,8 @@ try {
                 city: { tinyKeep: 1, cyl: true, pyrMin: 0, skipRes: 0 },
                 desc: 'Maximum texture detail, high anisotropy, full forests and grass, long view distance and full city detail.' },
   };
-  let qualityKey = loadPref('quality', IS_TOUCH ? 'low' : 'high');
-  if (!QUALITY[qualityKey]) qualityKey = IS_TOUCH ? 'low' : 'high';
+  let qualityKey = loadPref('quality', IS_LOW_END ? 'low' : 'high');
+  if (!QUALITY[qualityKey]) qualityKey = IS_LOW_END ? 'low' : 'high';
   let Q = QUALITY[qualityKey];
   const AA_AT_LOAD = Q.aa;
   const FOREST_DENSITY_ORDER = ['balanced', 'heavy', 'extreme'];
