@@ -2933,6 +2933,32 @@ function makeSatelliteGroundTexture() {
     return mesh;
   }
 
+  function applyMatrixInstanceBounds(mesh, geometry, count, windMargin) {
+    const boundedGeometry = geometry.clone();
+    if (!boundedGeometry.boundingSphere) boundedGeometry.computeBoundingSphere();
+
+    const sourceSphere = boundedGeometry.boundingSphere;
+    const baseRadius = sourceSphere.radius + sourceSphere.center.length();
+    const bounds = new THREE.Box3();
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+
+    for (let i = 0; i < count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      position.setFromMatrixPosition(matrix);
+      scale.setFromMatrixScale(matrix);
+      const radius = baseRadius * Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z)) + windMargin;
+
+      bounds.expandByPoint(new THREE.Vector3(position.x - radius, position.y - radius, position.z - radius));
+      bounds.expandByPoint(new THREE.Vector3(position.x + radius, position.y + radius, position.z + radius));
+    }
+
+    bounds.getBoundingSphere(boundedGeometry.boundingSphere);
+    mesh.geometry = boundedGeometry;
+    return mesh;
+  }
+
   function createIslandLodMesh(geometry, material, sourceMesh, count, name, data) {
     const mesh = new THREE.InstancedMesh(geometry, material, 0);
     mesh.instanceMatrix = sourceMesh.instanceMatrix;
@@ -3183,7 +3209,7 @@ function makeSatelliteGroundTexture() {
   });
   grassInst.count = grassCount;
   grassInst.instanceMatrix.needsUpdate = true;
-  grassInst.computeBoundingSphere();
+  applyMatrixInstanceBounds(grassInst, grassGeo, grassCount, 0.75);
   scene.add(grassInst);
   console.info('[Caelvyr vegetation] trees:', pine.n + decid.n + autumn.n + palm.n, '| grass tufts:', grassCount);
 
