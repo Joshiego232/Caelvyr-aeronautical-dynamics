@@ -39,37 +39,43 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y unzip
 
-      - name: Extract and prepare the simulator
+      - name: Prepare multi-file simulator renderer
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f settings.gradle ]; then
-            PROJECT_DIR="."
-          elif [ -f Caelvyr_Android_Project.zip ]; then
-            unzip -oq Caelvyr_Android_Project.zip
-            PROJECT_DIR="Caelvyr_Android_Project"
-          elif [ -f Caelvyr_Android_Project/settings.gradle ]; then
-            PROJECT_DIR="Caelvyr_Android_Project"
+
+          if [ -f windows-app/src/renderer/index.html ]; then
+            echo "Using committed multi-file renderer source."
+            VERSION=$(node -p "require('./windows-app/package.json').version")
           else
-            echo "Android simulator project was not found." >&2
-            exit 1
+            echo "Materializing the renderer from the existing Android simulator archive."
+            if [ -f settings.gradle ]; then
+              PROJECT_DIR="."
+            elif [ -f Caelvyr_Android_Project.zip ]; then
+              unzip -oq Caelvyr_Android_Project.zip
+              PROJECT_DIR="Caelvyr_Android_Project"
+            elif [ -f Caelvyr_Android_Project/settings.gradle ]; then
+              PROJECT_DIR="Caelvyr_Android_Project"
+            else
+              echo "Android simulator project was not found." >&2
+              exit 1
+            fi
+
+            test -f "$PROJECT_DIR/app/src/main/assets/index.html"
+            python3 -m py_compile tools/patch_caelvyr.py tools/patch_caelvyr_110.py tools/split_caelvyr_html.py
+            python3 tools/patch_caelvyr.py "$PROJECT_DIR"
+            python3 tools/patch_caelvyr_110.py "$PROJECT_DIR"
+            python3 tools/split_caelvyr_html.py \
+              --input "$PROJECT_DIR/app/src/main/assets/index.html" \
+              --assets "$PROJECT_DIR/app/src/main/assets" \
+              --output windows-app/src/renderer
+            cp windows-app/desktop-hub.js windows-app/src/renderer/desktop-hub.js
+
+            VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" "$PROJECT_DIR/app/build.gradle" | head -n 1)
           fi
 
-          if [ ! -f "$PROJECT_DIR/app/src/main/assets/index.html" ]; then
-            echo "Simulator index.html was not found in the Android assets." >&2
-            exit 1
-          fi
-
-          python3 -m py_compile tools/patch_caelvyr.py tools/patch_caelvyr_110.py
-          python3 tools/patch_caelvyr.py "$PROJECT_DIR"
-          python3 tools/patch_caelvyr_110.py "$PROJECT_DIR"
-
-          mkdir -p windows-app/simulator
-          cp -a "$PROJECT_DIR/app/src/main/assets/." windows-app/simulator/
-
-          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" "$PROJECT_DIR/app/build.gradle" | head -n 1)
           if [ -z "$VERSION" ]; then
-            echo "Could not read the simulator version from app/build.gradle." >&2
+            echo "Could not determine the Caelvyr version." >&2
             exit 1
           fi
           echo "CAELVYR_VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -77,9 +83,13 @@ jobs:
       - name: Validate desktop application and local API
         working-directory: windows-app
         run: |
-          node --check main.js
-          node --check backend.js
-          node --check desktop-hub.js
+          node --check src/main/main.js
+          node --check src/server/server.js
+          node --check src/server/api.js
+          node --check src/renderer/desktop-hub.js
+          if [ -d src/renderer/caelvyr/scripts ]; then
+            find src/renderer/caelvyr/scripts -type f -name "*.js" -print0 | xargs -0 -r -n1 node --check
+          fi
           npm pkg set version="$CAELVYR_VERSION"
           npm install --no-audit --no-fund
           npm test
