@@ -1,0 +1,62 @@
+name: Materialize Caelvyr Multi-file Renderer
+
+on:
+  push:
+    branches:
+      - desktop/linux-chromebook-full-stack
+    paths:
+      - ".github/workflows/refactor-caelvyr-multifile.yml"
+      - "tools/split_caelvyr_html.py"
+      - "tools/patch_caelvyr.py"
+      - "tools/patch_caelvyr_110.py"
+      - "Caelvyr_Android_Project.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  split-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out desktop branch
+        uses: actions/checkout@v4
+        with:
+          ref: desktop/linux-chromebook-full-stack
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Extract and patch the existing simulator
+        if: ${{ hashFiles('windows-app/src/renderer/index.html') == '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -oq Caelvyr_Android_Project.zip
+          PROJECT_DIR="Caelvyr_Android_Project"
+          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
+          python3 -m py_compile tools/patch_caelvyr.py tools/patch_caelvyr_110.py tools/split_caelvyr_html.py
+          python3 tools/patch_caelvyr.py "$PROJECT_DIR"
+          python3 tools/patch_caelvyr_110.py "$PROJECT_DIR"
+          python3 tools/split_caelvyr_html.py \
+            --input "$PROJECT_DIR/app/src/main/assets/index.html" \
+            --assets "$PROJECT_DIR/app/src/main/assets" \
+            --output windows-app/src/renderer
+          cp windows-app/desktop-hub.js windows-app/src/renderer/desktop-hub.js
+
+      - name: Commit multi-file renderer source
+        if: ${{ hashFiles('windows-app/src/renderer/index.html') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add windows-app/src/renderer
+          if git diff --cached --quiet; then
+            echo "No renderer changes to commit."
+            exit 0
+          fi
+          git commit -m "Refactor simulator into multi-file renderer source"
+          git push origin HEAD:desktop/linux-chromebook-full-stack
