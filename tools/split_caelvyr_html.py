@@ -18,6 +18,17 @@ SCRIPT_RE = re.compile(
 PREMIUM_CSS_MARKER = "/* CAELVYR 1.1.0 premium aeronautical flight-deck interface */"
 PREMIUM_JS_MARKER = "/* CAELVYR 1.1.0 premium flight systems"
 
+CSS_FILES = {
+    1: "base-hud.css",
+    2: "livery-and-controls.css",
+    3: "caelvyr-theme.css",
+}
+JS_FILES = {
+    1: "vendor/three-r128.js",
+    2: "vendor/gltf-loader-r128.js",
+    3: "engine/simulator-runtime.js",
+}
+
 
 def attr_value(attrs: str, name: str) -> str:
     match = re.search(
@@ -105,7 +116,12 @@ def split_html(input_html: Path, output_dir: Path, assets_dir: Path) -> dict[str
         body = match.group("body")
         attrs = match.group("attrs") or ""
         counts["stylesheets"] += 1
-        filename = f"inline-{counts['stylesheets']:03d}.css"
+        relative_name = CSS_FILES.get(
+            counts["stylesheets"],
+            f"extras/inline-{counts['stylesheets']:03d}.css",
+        )
+        css_path = css_dir / relative_name
+        css_path.parent.mkdir(parents=True, exist_ok=True)
         base = body.strip()
         extra_link = ""
         if PREMIUM_CSS_MARKER in body:
@@ -116,8 +132,8 @@ def split_html(input_html: Path, output_dir: Path, assets_dir: Path) -> dict[str
             (feature_css_dir / feature_name).write_text(feature + "\n", encoding="utf-8")
             counts["feature_stylesheets"] += 1
             extra_link = f'\n<link rel="stylesheet" href="caelvyr/styles/features/{feature_name}">'
-        (css_dir / filename).write_text(base + ("\n" if base else ""), encoding="utf-8")
-        link = f'<link rel="stylesheet" href="caelvyr/styles/{filename}"{safe_link_attrs(attrs)}>'
+        css_path.write_text(base + ("\n" if base else ""), encoding="utf-8")
+        link = f'<link rel="stylesheet" href="caelvyr/styles/{relative_name}"{safe_link_attrs(attrs)}>'
         return link + extra_link
 
     html = STYLE_RE.sub(replace_style, html)
@@ -129,7 +145,12 @@ def split_html(input_html: Path, output_dir: Path, assets_dir: Path) -> dict[str
             return match.group(0)
 
         counts["scripts"] += 1
-        filename = f"inline-{counts['scripts']:03d}.js"
+        relative_name = JS_FILES.get(
+            counts["scripts"],
+            f"extras/inline-{counts['scripts']:03d}.js",
+        )
+        js_path = js_dir / relative_name
+        js_path.parent.mkdir(parents=True, exist_ok=True)
         feature_script = ""
         if PREMIUM_JS_MARKER in body:
             index = body.index(PREMIUM_JS_MARKER)
@@ -140,8 +161,8 @@ def split_html(input_html: Path, output_dir: Path, assets_dir: Path) -> dict[str
             counts["feature_scripts"] += 1
             feature_script = f'\n<script src="caelvyr/scripts/features/{feature_name}"></script>'
 
-        (js_dir / filename).write_text(body.strip() + "\n", encoding="utf-8")
-        tag = f'<script src="caelvyr/scripts/{filename}"{safe_script_attrs(attrs)}></script>'
+        js_path.write_text(body.strip() + "\n", encoding="utf-8")
+        tag = f'<script src="caelvyr/scripts/{relative_name}"{safe_script_attrs(attrs)}></script>'
         return tag + feature_script
 
     html = SCRIPT_RE.sub(replace_script, html)
@@ -166,9 +187,14 @@ def split_html(input_html: Path, output_dir: Path, assets_dir: Path) -> dict[str
         "",
         "## Source layout",
         "- index.html: renderer document and ordered file references.",
-        "- caelvyr/styles/: simulator stylesheets.",
-        "- caelvyr/scripts/: simulator runtime scripts.",
-        "- caelvyr/styles/features/ and caelvyr/scripts/features/: separately maintained feature additions.",
+        "- caelvyr/styles/base-hud.css: original HUD and base simulator styling.",
+        "- caelvyr/styles/livery-and-controls.css: livery picker and control-specific styling.",
+        "- caelvyr/styles/caelvyr-theme.css: Caelvyr shell and menu theme styling.",
+        "- caelvyr/styles/features/premium-flight-deck.css: V1.1.0 premium flight-deck theme.",
+        "- caelvyr/scripts/vendor/three-r128.js: embedded Three.js r128 engine library.",
+        "- caelvyr/scripts/vendor/gltf-loader-r128.js: glTF model loader.",
+        "- caelvyr/scripts/engine/simulator-runtime.js: existing simulator runtime and flight systems.",
+        "- caelvyr/scripts/features/premium-flight-systems.js: V1.1.0 hangar, terrain and Ultra shader additions.",
         "- Other files and directories: original simulator assets, copied with their relative paths.",
     ]
     (output_dir / "SPLIT-MANIFEST.md").write_text("\n".join(manifest) + "\n", encoding="utf-8")
