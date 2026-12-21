@@ -3032,6 +3032,12 @@ function makeSatelliteGroundTexture() {
   let attempts = 0;
   const TOTAL_TARGET = pine.max + decid.max + autumn.max + palm.max;
   const ISL_AREA = WORLD_ISLANDS.reduce((a,b)=>a+b.area,0);
+  const FOREST_ZONE_ISLANDS = FOREST_ZONES.map((zone) => {
+    const index = WORLD_ISLANDS.findIndex((island) =>
+      zone.x >= island.x0 && zone.x <= island.x1 && zone.z >= island.z0 && zone.z <= island.z1
+    );
+    return Math.max(0, index);
+  });
 
   // Individual biome-aware tree placement; no seed clusters or cluster-size targets.
   function tryPlaceSingleTree(x,z,islandIndex) {
@@ -3066,12 +3072,29 @@ function makeSatelliteGroundTexture() {
 
   while (pine.n+decid.n+autumn.n+palm.n<TOTAL_TARGET && attempts<TOTAL_TARGET*8) {
     attempts++;
-    let pick=Math.random()*ISL_AREA, islandIndex=0;
-    for(let k=0;k<WORLD_ISLANDS.length;k++){pick-=WORLD_ISLANDS[k].area;if(pick<=0){islandIndex=k;break;}}
-    const isl=WORLD_ISLANDS[islandIndex];
-    const x=isl.x0+Math.random()*(isl.x1-isl.x0);
-    const z=isl.z0+Math.random()*(isl.z1-isl.z0);
-    tryPlaceSingleTree(x,z,islandIndex);
+    let x, z, islandIndex;
+    if (FOREST_ZONES.length && Math.random() < 0.65) {
+      // Bias most instances into named reserves to create genuinely dense forest cores,
+      // while the remaining samples retain scattered trees across ordinary island terrain.
+      const zi = Math.floor(Math.random() * FOREST_ZONES.length);
+      const zone = FOREST_ZONES[zi];
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.sqrt(Math.random()) * zone.r;
+      x = zone.x + Math.cos(angle) * radius;
+      z = zone.z + Math.sin(angle) * radius;
+      islandIndex = FOREST_ZONE_ISLANDS[zi];
+    } else {
+      let pick = Math.random() * ISL_AREA;
+      islandIndex = 0;
+      for (let k = 0; k < WORLD_ISLANDS.length; k++) {
+        pick -= WORLD_ISLANDS[k].area;
+        if (pick <= 0) { islandIndex = k; break; }
+      }
+      const island = WORLD_ISLANDS[islandIndex];
+      x = island.x0 + Math.random() * (island.x1 - island.x0);
+      z = island.z0 + Math.random() * (island.z1 - island.z0);
+    }
+    tryPlaceSingleTree(x, z, islandIndex);
   }
   console.info("[Caelvyr forests] independently distributed instances:",
     pine.n+decid.n+autumn.n+palm.n,"of",TOTAL_TARGET,"target");
