@@ -2943,6 +2943,7 @@ function makeSatelliteGroundTexture() {
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
     const scale = new THREE.Vector3();
+    const point = new THREE.Vector3();
 
     for (let i = 0; i < count; i++) {
       mesh.getMatrixAt(i, matrix);
@@ -2950,8 +2951,8 @@ function makeSatelliteGroundTexture() {
       scale.setFromMatrixScale(matrix);
       const radius = baseRadius * Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z)) + windMargin;
 
-      bounds.expandByPoint(new THREE.Vector3(position.x - radius, position.y - radius, position.z - radius));
-      bounds.expandByPoint(new THREE.Vector3(position.x + radius, position.y + radius, position.z + radius));
+      bounds.expandByPoint(point.set(position.x - radius, position.y - radius, position.z - radius));
+      bounds.expandByPoint(point.set(position.x + radius, position.y + radius, position.z + radius));
     }
 
     bounds.getBoundingSphere(boundedGeometry.boundingSphere);
