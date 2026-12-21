@@ -1,0 +1,121 @@
+name: Build Caelvyr Linux and Chromebook Packages
+
+on:
+  push:
+    branches:
+      - desktop/linux-chromebook-full-stack
+    paths:
+      - ".github/workflows/build-linux-desktop.yml"
+      - "windows-app/**"
+      - "tools/**"
+      - "Caelvyr_Android_Project.zip"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional existing GitHub Release tag to attach the Linux packages to (for example v1.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python and Node.js
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+
+      - name: Extract and prepare the simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f settings.gradle ]; then
+            PROJECT_DIR="."
+          elif [ -f Caelvyr_Android_Project.zip ]; then
+            unzip -oq Caelvyr_Android_Project.zip
+            PROJECT_DIR="Caelvyr_Android_Project"
+          elif [ -f Caelvyr_Android_Project/settings.gradle ]; then
+            PROJECT_DIR="Caelvyr_Android_Project"
+          else
+            echo "Android simulator project was not found." >&2
+            exit 1
+          fi
+
+          if [ ! -f "$PROJECT_DIR/app/src/main/assets/index.html" ]; then
+            echo "Simulator index.html was not found in the Android assets." >&2
+            exit 1
+          fi
+
+          python3 -m py_compile tools/patch_caelvyr.py tools/patch_caelvyr_110.py
+          python3 tools/patch_caelvyr.py "$PROJECT_DIR"
+          python3 tools/patch_caelvyr_110.py "$PROJECT_DIR"
+
+          mkdir -p windows-app/simulator
+          cp -a "$PROJECT_DIR/app/src/main/assets/." windows-app/simulator/
+
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" "$PROJECT_DIR/app/build.gradle" | head -n 1)
+          if [ -z "$VERSION" ]; then
+            echo "Could not read the simulator version from app/build.gradle." >&2
+            exit 1
+          fi
+          echo "CAELVYR_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Validate desktop application and local API
+        working-directory: windows-app
+        run: |
+          node --check main.js
+          node --check backend.js
+          node --check desktop-hub.js
+          npm pkg set version="$CAELVYR_VERSION"
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Build Debian package for x86_64 Chromebooks and Linux
+        working-directory: windows-app
+        run: npx electron-builder --linux deb --x64 --publish never
+
+      - name: Build Debian package for ARM64 Linux devices
+        working-directory: windows-app
+        run: npx electron-builder --linux deb --arm64 --publish never
+
+      - name: Build x86_64 AppImage
+        working-directory: windows-app
+        run: npx electron-builder --linux AppImage --x64 --publish never
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Caelvyr-Linux-Chromebook-${{ github.sha }}
+          path: |
+            windows-app/dist/*.deb
+            windows-app/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Optionally attach packages to an existing release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+          for package in windows-app/dist/*.deb windows-app/dist/*.AppImage; do
+            [ -f "$package" ] || continue
+            gh release upload "$RELEASE_TAG" "$package" --repo "$GITHUB_REPOSITORY" --clobber
+          done
