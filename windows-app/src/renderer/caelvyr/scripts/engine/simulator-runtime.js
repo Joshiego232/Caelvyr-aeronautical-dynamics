@@ -17,26 +17,37 @@ try {
   function savePref(k, v) { try { localStorage.setItem('skybound.' + k, v); } catch (e) { /* private mode */ } }
   const QUALITY_ORDER = ['ultralow', 'low', 'medium', 'high', 'ultra'];
   const QUALITY = {
-    ultralow: { label: 'ULTRA LOW', res: 0.6,  resCap: 1,   aa: false, shadows: false, shadowMap: 0,    fogNear: 450, fogFar: 5000,  far: 6200,  trees: 0.08, terrainStride: 4, cityLoad: 6500,  cityDraw: 5000, cityVerts: 900000,
+    ultralow: { label: 'ULTRA LOW', res: 0.6,  resCap: 1,   aa: false, shadows: false, shadowMap: 0,    fogNear: 450, fogFar: 5000,  far: 6200,  trees: 1, terrainStride: 4, terrainTextureSize: 2048, anisotropy: 1, terrainDetail: 0.28, grass: 0, cityLoad: 6500,  cityDraw: 5000, cityVerts: 900000,
                 city: { tinyKeep: 0,   cyl: false, pyrMin: 40, skipRes: 0.55 },
-                desc: 'Lowest resolution, no shadows, short view distance, bare terrain, very few trees and minimal city detail. Best for older phones.' },
-    low:      { label: 'LOW',       res: 0.85, resCap: 1,   aa: false, shadows: false, shadowMap: 0,    fogNear: 600, fogFar: 7000,  far: 8800,  trees: 0.22, terrainStride: 3, cityLoad: 8500,  cityDraw: 6800, cityVerts: 1500000,
+                desc: 'Lowest render resolution and lean terrain textures, with very heavy forests rendered through simplified distance levels.' },
+    low:      { label: 'LOW',       res: 0.85, resCap: 1,   aa: false, shadows: false, shadowMap: 0,    fogNear: 600, fogFar: 7000,  far: 8800,  trees: 1, terrainStride: 3, terrainTextureSize: 2048, anisotropy: 2, terrainDetail: 0.42, grass: 0.18, cityLoad: 8500,  cityDraw: 6800, cityVerts: 1500000,
                 city: { tinyKeep: 0,   cyl: false, pyrMin: 16, skipRes: 0.30 },
-                desc: 'Good for most phones: reduced resolution, no shadows, medium view distance, fewer trees and simpler cities.' },
-    medium:   { label: 'MEDIUM',    res: 1,    resCap: 1.5, aa: true,  shadows: true,  shadowMap: 1024, fogNear: 800, fogFar: 9000,  far: 11500, trees: 0.46, terrainStride: 2, cityLoad: 11000, cityDraw: 8800, cityVerts: 2800000,
+                desc: 'Chromebook-friendly resolution and texture budgets, with full forest coverage and lighter grass/shadow effects.' },
+    medium:   { label: 'MEDIUM',    res: 1,    resCap: 1.5, aa: true,  shadows: true,  shadowMap: 1024, fogNear: 800, fogFar: 9000,  far: 11500, trees: 1, terrainStride: 2, terrainTextureSize: 3072, anisotropy: 3, terrainDetail: 0.64, grass: 0.38, cityLoad: 11000, cityDraw: 8800, cityVerts: 2800000,
                 city: { tinyKeep: 0.5, cyl: true,  pyrMin: 0,  skipRes: 0.10 },
-                desc: 'Sharp image with shadows, longer view distance and fuller cities. For recent phones, tablets and laptops.' },
-    high:     { label: 'HIGH',      res: 1,    resCap: 2,   aa: true,  shadows: true,  shadowMap: 2048, fogNear: 900, fogFar: 10500, far: 14500, trees: 0.78, terrainStride: 1, cityLoad: 14000, cityDraw: 9800, cityVerts: 6000000,
-                city: { tinyKeep: 1,   cyl: true,  pyrMin: 0,  skipRes: 0 },
-                desc: 'High detail, long view distance and a dense clustered forest pool.' },
-        ultra:    { label: 'ULTRA', res: 1, resCap: 2, aa: true, shadows: true, shadowMap: 2048, fogNear: 1100, fogFar: 18000, far: 22000, trees: 1.00, terrainStride: 1, cityLoad: 18000, cityDraw: 12500, cityVerts: 8000000,
-                    city: { tinyKeep: 1, cyl: true, pyrMin: 0, skipRes: 0 },
-                    desc: 'Maximum forest density, long-distance terrain, full city detail and high-resolution rendering. Intended for powerful desktops and newer flagship devices.' },
-      };
+                desc: 'Full forest coverage, richer terrain textures, more detailed cities and balanced shadows.' },
+    high:     { label: 'HIGH',      res: 1,    resCap: 2,   aa: true,  shadows: true,  shadowMap: 2048, fogNear: 900, fogFar: 10500, far: 14500, trees: 1, terrainStride: 1, terrainTextureSize: 4096, anisotropy: 4, terrainDetail: 0.84, grass: 0.72, cityLoad: 14000, cityDraw: 9800, cityVerts: 6000000,
+                city: { tinyKeep: 1, cyl: true, pyrMin: 0, skipRes: 0 },
+                desc: 'Detailed terrain, full forests, nearby grass clusters, richer city detail and selective shadows.' },
+    ultra:    { label: 'ULTRA',     res: 1,    resCap: 2,   aa: true,  shadows: true,  shadowMap: 2048, fogNear: 1100, fogFar: 18000, far: 22000, trees: 1, terrainStride: 1, terrainTextureSize: 4096, anisotropy: 8, terrainDetail: 1, grass: 1, cityLoad: 18000, cityDraw: 12500, cityVerts: 8000000,
+                city: { tinyKeep: 1, cyl: true, pyrMin: 0, skipRes: 0 },
+                desc: 'Maximum texture detail, high anisotropy, full forests and grass, long view distance and full city detail.' },
+  };
   let qualityKey = loadPref('quality', IS_TOUCH ? 'low' : 'high');
   if (!QUALITY[qualityKey]) qualityKey = IS_TOUCH ? 'low' : 'high';
   let Q = QUALITY[qualityKey];
   const AA_AT_LOAD = Q.aa;
+  const FOREST_DENSITY_ORDER = ['balanced', 'heavy', 'extreme'];
+  const FOREST_DENSITY = {
+    balanced: { label: 'NATURAL', scale: 0.78 },
+    heavy: { label: 'HEAVY', scale: 0.92 },
+    extreme: { label: 'VERY HEAVY', scale: 1.00 }
+  };
+  let forestDensityKey = loadPref('forestDensity', 'extreme');
+  if (!FOREST_DENSITY[forestDensityKey]) forestDensityKey = 'extreme';
+  let forestDensityScale = FOREST_DENSITY[forestDensityKey].scale;
+  let adaptiveResolutionEnabled = loadPref('adaptiveResolution', '1') !== '0';
+  let adaptiveResolutionScale = 1;
 
   // ================================================================
   // Scene / renderer / lighting
@@ -50,15 +61,19 @@ try {
   const renderer = new THREE.WebGLRenderer({ antialias: Q.aa, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.72; // Skybound balanced daylight exposure
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.resCap) * Q.res);
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  function applyRenderResolution() {
+    const adaptiveScale = adaptiveResolutionEnabled ? adaptiveResolutionScale : 1;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.resCap) * Q.res * adaptiveScale);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  applyRenderResolution();
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    applyRenderResolution();
   });
 
   const hemi = new THREE.HemisphereLight(0xffffff, 0x35432b, 0.52);
