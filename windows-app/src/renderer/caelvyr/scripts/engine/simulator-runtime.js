@@ -2904,7 +2904,36 @@ function makeSatelliteGroundTexture() {
     return true;
   }
 
-  function createIslandLodMesh(geometry, material, sourceMesh, count, name) {
+  // Three.js r128 does not expose InstancedMesh.computeBoundingSphere().
+  // Give each island batch its own geometry bounds so normal frustum culling
+  // remains accurate without forcing every forest batch to render every frame.
+  function applyIslandInstanceBounds(mesh, geometry, data, count, yOffsetIndex, windMargin) {
+    const boundedGeometry = geometry.clone();
+    if (!boundedGeometry.boundingSphere) boundedGeometry.computeBoundingSphere();
+
+    const sourceSphere = boundedGeometry.boundingSphere;
+    const baseRadius = sourceSphere.radius + sourceSphere.center.length();
+    const bounds = new THREE.Box3();
+    const point = new THREE.Vector3();
+
+    for (let i = 0; i < count; i++) {
+      const o = i * 9;
+      const x = data[o];
+      const y = data[o + 1] + data[o + yOffsetIndex];
+      const z = data[o + 2];
+      const scale = Math.abs(data[o + 3]);
+      const radius = baseRadius * scale + windMargin;
+
+      bounds.expandByPoint(point.set(x - radius, y - radius, z - radius));
+      bounds.expandByPoint(point.set(x + radius, y + radius, z + radius));
+    }
+
+    bounds.getBoundingSphere(boundedGeometry.boundingSphere);
+    mesh.geometry = boundedGeometry;
+    return mesh;
+  }
+
+  function createIslandLodMesh(geometry, material, sourceMesh, count, name, data) {
     const mesh = new THREE.InstancedMesh(geometry, material, 0);
     mesh.instanceMatrix = sourceMesh.instanceMatrix;
     mesh.instanceColor = sourceMesh.instanceColor;
@@ -2913,7 +2942,7 @@ function makeSatelliteGroundTexture() {
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     mesh.frustumCulled = true;
-    mesh.computeBoundingSphere();
+    applyIslandInstanceBounds(mesh, geometry, data, count, 6, 1.5);
     return mesh;
   }
 
@@ -2966,13 +2995,13 @@ function makeSatelliteGroundTexture() {
       canopyInst.instanceMatrix.needsUpdate = true;
       if (trunkInst.instanceColor) trunkInst.instanceColor.needsUpdate = true;
       if (canopyInst.instanceColor) canopyInst.instanceColor.needsUpdate = true;
-      trunkInst.computeBoundingSphere();
-      canopyInst.computeBoundingSphere();
+      applyIslandInstanceBounds(trunkInst, rec.trunkGeo, data, count, 5, 0.75);
+      applyIslandInstanceBounds(canopyInst, rec.canopyGeo, data, count, 6, 1.5);
 
       const midMat = makeTreeLodMaterial(rec.canopyMat, 1650, 7500, 350, 0.48);
       const farMat = makeTreeLodMaterial(rec.canopyMat, 7150, 20000, 900, 0.0);
-      const midInst = createIslandLodMesh(rec.midGeo, midMat, canopyInst, count, speciesName + ' mid LOD island ' + islandIndex);
-      const farInst = createIslandLodMesh(rec.farGeo, farMat, canopyInst, count, speciesName + ' far LOD island ' + islandIndex);
+      const midInst = createIslandLodMesh(rec.midGeo, midMat, canopyInst, count, speciesName + ' mid LOD island ' + islandIndex, data);
+      const farInst = createIslandLodMesh(rec.farGeo, farMat, canopyInst, count, speciesName + ' far LOD island ' + islandIndex, data);
       trunkInst.name = speciesName + ' trunks island ' + islandIndex;
       canopyInst.name = speciesName + ' close canopy island ' + islandIndex;
       scene.add(trunkInst, canopyInst, midInst, farInst);
