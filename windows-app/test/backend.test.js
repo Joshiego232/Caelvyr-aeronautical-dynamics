@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { createBackend } = require("../backend");
+const { createBackend } = require("../src/server/api");
 
 test("local profile, settings and flight-log API persists validated data", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "caelvyr-api-"));
