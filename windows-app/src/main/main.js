@@ -2,6 +2,12 @@ const { app, BrowserWindow, shell } = require("electron");
 const path = require("node:path");
 const { startLocalServer } = require("../server/server");
 
+// Crostini/Chromebook compatibility: allow Chromium to initialise the available
+// Mesa/virgl GPU instead of rejecting it through the GPU blocklist or sandbox.
+// Hardware acceleration remains enabled; do not force slow software rendering.
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
+app.commandLine.appendSwitch("disable-gpu-sandbox");
+
 let server;
 let serverUrl;
 
