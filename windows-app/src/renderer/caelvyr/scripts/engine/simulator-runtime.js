@@ -713,7 +713,7 @@ try {
     const size = sourceCanvas.width;
     if (sourceCanvas.height !== size || size % grid !== 0) throw new Error('Skybound terrain tile source must be a square canvas divisible by the tile grid.');
     const core = size / grid, span = core + gutter * 2, tiles = [];
-    const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const aniso = Math.min(Q.anisotropy || 4, renderer.capabilities.getMaxAnisotropy());
     for (let ty = 0; ty < grid; ty++) {
       for (let tx = 0; tx < grid; tx++) {
         const canvas = document.createElement('canvas');
@@ -741,7 +741,8 @@ try {
 function makeSatelliteGroundTexture() {
     // One fixed, world-aligned texture. Base albedo is sampled from the actual procedural
     // height/biome model; roads, rivers, fields, cities and wetland details are painted on top.
-    const size = 4096;
+    const size = Q.terrainTextureSize || 4096;
+    const detailScale = Q.terrainDetail || 1;
     // Reuse the already-computed terrain vertex grid as the base raster. This avoids a second
     // expensive million-point height pass during startup while keeping colour perfectly aligned.
     const sampleSize = TERRAIN_SEG + 1;
@@ -812,7 +813,7 @@ function makeSatelliteGroundTexture() {
     d.lineCap = 'round'; d.lineJoin = 'round';
 
     // Fine-scale satellite surface texture: scrub, tree canopy clusters, dry soil, and tiny clearings.
-    for (let i = 0; i < 19000 * 15; i++) {
+    for (let i = 0; i < Math.round(100000 * detailScale); i++) {
       const x = rand() * size, y = rand() * size;
       const r = 0.35 + rand() * 2.6;
       const pick = rand();
@@ -826,7 +827,7 @@ function makeSatelliteGroundTexture() {
     FOREST_ZONES.forEach((zone, zi) => {
       const center = wp(zone.x, zone.z), rx = zone.r / TERRAIN_SIZE * size;
       d.save(); d.translate(center.x, center.y); d.rotate((zi * 0.77) - 0.4);
-      for (let i = 0; i < 720 * 3; i++) {
+      for (let i = 0; i < Math.round(1450 * detailScale); i++) {
         const a = rand() * Math.PI * 2, rr = Math.sqrt(rand());
         const x = Math.cos(a) * rx * rr, y = Math.sin(a) * rx * rr * (0.72 + 0.15 * Math.sin(zi));
         const r = 0.55 + rand() * 2.9;
