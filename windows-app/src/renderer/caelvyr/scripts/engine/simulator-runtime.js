@@ -3081,6 +3081,58 @@ function makeSatelliteGroundTexture() {
   finalizePair(autumn, 'autumn');
   finalizePair(palm, 'palm');
 
+  // Lightweight grass tufts are placed only in open airport shoulders and nearby plains.
+  // They are instanced, never cast shadows, and fade out before they can become distant clutter.
+  const grassGeo = new THREE.BufferGeometry();
+  grassGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    -0.34, 0, 0,   0, 0.95, 0,   0.34, 0, 0,
+    0, 0, -0.34,   0, 1.08, 0,   0, 0, 0.34,
+    -0.22, 0, -0.22,  0.05, 0.82, 0.05,  0.22, 0, 0.22
+  ], 3));
+  grassGeo.computeVertexNormals();
+  const grassMat = new THREE.MeshLambertMaterial({ color: 0x78994d, side: THREE.DoubleSide });
+  installTreeLodShader(grassMat, 0, 1350, 280, 0.32);
+  const GRASS_TARGET = 9000;
+  const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, GRASS_TARGET);
+  grassInst.name = 'Skybound near-ground grass clusters';
+  grassInst.castShadow = false;
+  grassInst.receiveShadow = false;
+  grassInst.frustumCulled = true;
+  let grassCount = 0;
+  const grassAnchors = AIRPORTS.map((a) => ({
+    x: a.x, z: a.z, inner: (a.flatRadius || 620) + 90, outer: (a.flatRadius || 620) + 1450
+  })).concat(PLAINS.map((p) => ({
+    x: p.x, z: p.z, inner: p.r * 0.35, outer: p.r + p.blend * 0.65
+  })));
+  const perGrassAnchor = Math.ceil(GRASS_TARGET / grassAnchors.length);
+  grassAnchors.forEach((anchor) => {
+    let placed = 0, attempts = 0;
+    while (placed < perGrassAnchor && attempts < perGrassAnchor * 14 && grassCount < GRASS_TARGET) {
+      attempts++;
+      const angle = Math.random() * Math.PI * 2;
+      const radius = anchor.inner + Math.sqrt(Math.random()) * (anchor.outer - anchor.inner);
+      const x = anchor.x + Math.cos(angle) * radius;
+      const z = anchor.z + Math.sin(angle) * radius;
+      if (islandT(x, z) < 0 || hardZoneFactor(x, z) > 0.12 || desertFactorAt(x, z) > 0.58) continue;
+      const h = terrainHeightAt(x, z);
+      if (h < WATER_LEVEL + 8 || h > 210) continue;
+      dummy.position.set(x, h + 0.12, z);
+      dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+      const scale = 0.62 + Math.random() * 0.78;
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      grassInst.setMatrixAt(grassCount, dummy.matrix);
+      grassCount++;
+      placed++;
+    }
+  });
+  grassInst.count = grassCount;
+  grassInst.instanceMatrix.needsUpdate = true;
+  grassInst.computeBoundingSphere();
+  scene.add(grassInst);
+  console.info('[Caelvyr vegetation] trees:', pine.n + decid.n + autumn.n + palm.n, '| grass tufts:', grassCount);
+
+
 
   // ================================================================
   // Global lightweight storm system - no cloud meshes or particle rain.
@@ -7660,11 +7712,18 @@ function makeSatelliteGroundTexture() {
     // terrain mesh detail
     terrainGeo.setIndex(terrainIndexFor(Q.terrainStride));
     rebuildSkyboundTerrainChunks(terrainGeo.index);
-    // trees
+    // Forest density is independent of graphics quality: use distance LOD and island culling
+    // to retain heavy coverage on Chromebooks instead of simply removing most trees.
     [pine, decid, autumn, palm].forEach((rec) => {
-      const k = Math.floor(rec.n * Q.trees);
-      rec.trunkInst.count = k; rec.canopyInst.count = k;
+      rec.batches.forEach((batch) => {
+        const k = Math.floor(batch.n * forestDensityScale);
+        batch.trunkInst.count = k;
+        batch.canopyInst.count = k;
+        batch.midInst.count = k;
+        batch.farInst.count = k;
+      });
     });
+    grassInst.count = Math.floor(grassCount * (Q.grass || 0));
     // cities: rebuilt (progressively) when their detail level changes
     if (initial !== true && prevDet !== Q.city) { unloadAllCities(); streamBoost = 6; }
     updateGfxButtons();
