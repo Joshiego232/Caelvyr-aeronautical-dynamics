@@ -16,6 +16,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: caelvyr-linux-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
