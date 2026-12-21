@@ -30,7 +30,6 @@ jobs:
           python-version: "3.12"
 
       - name: Extract and patch the existing simulator
-        if: ${{ hashFiles('windows-app/src/renderer/index.html') == '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -47,7 +46,6 @@ jobs:
           cp windows-app/desktop-hub.js windows-app/src/renderer/desktop-hub.js
 
       - name: Commit multi-file renderer source
-        if: ${{ hashFiles('windows-app/src/renderer/index.html') != '' }}
         shell: bash
         run: |
           set -euo pipefail
