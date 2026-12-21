@@ -2793,95 +2793,233 @@ function makeSatelliteGroundTexture() {
   // so the canopies read as textured rather than flat-shaded.
   // ================================================================
   function makeFoliageTexture(baseHex, speckleHex) {
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 64;
-    const ctx = c.getContext('2d');
+    const size = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
     ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = speckleHex;
-    for (let i = 0; i < 260; i++) {
-      ctx.globalAlpha = 0.25 + Math.random() * 0.35;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 520; i++) {
+      const x = Math.random() * size, y = Math.random() * size;
+      const radius = 2.5 + Math.random() * 9.5, shade = Math.random();
+      ctx.fillStyle = shade < 0.36 ? 'rgba(8,28,14,0.22)' : shade < 0.70 ? 'rgba(15,48,22,0.16)' : 'rgba(190,218,135,0.12)';
       ctx.beginPath();
-      ctx.arc(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 2, 0, Math.PI * 2);
+      ctx.ellipse(x, y, radius * (0.8 + Math.random() * 0.8), radius * (0.35 + Math.random() * 0.55), Math.random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = speckleHex;
+    for (let i = 0; i < 1550; i++) {
+      ctx.globalAlpha = 0.18 + Math.random() * 0.42;
+      ctx.beginPath();
+      ctx.arc(Math.random() * size, Math.random() * size, 0.55 + Math.random() * 1.7, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    const tex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(2, Q.anisotropy || 2);
     return tex;
   }
 
   const dummy = new THREE.Object3D();
+  const treeTempColor = new THREE.Color();
+  const treeWindUniforms = { time: { value: 0 }, strength: { value: 0.55 } };
 
-  function makeInstancedPair(trunkGeo, trunkMat, canopyGeo, canopyMat, maxCount) {
-    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, maxCount);
-    const canopyInst = new THREE.InstancedMesh(canopyGeo, canopyMat, maxCount);
-    trunkInst.castShadow = false;
-    canopyInst.castShadow = false;
-    trunkInst.frustumCulled = true;
-    canopyInst.frustumCulled = true;
-    return { trunkInst, canopyInst, n: 0, max: maxCount };
+  function installTreeLodShader(material, minDistance, maxDistance, fadeDistance, windFactor) {
+    const wind = Number(windFactor || 0).toFixed(3);
+    material.onBeforeCompile = function(shader) {
+      shader.uniforms.uTreeLodMin = { value: minDistance };
+      shader.uniforms.uTreeLodMax = { value: maxDistance };
+      shader.uniforms.uTreeLodFade = { value: fadeDistance };
+      shader.uniforms.uTreeWindTime = treeWindUniforms.time;
+      shader.uniforms.uTreeWindStrength = treeWindUniforms.strength;
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <common>',
+        '#include <common>\nuniform float uTreeLodMin;\nuniform float uTreeLodMax;\nuniform float uTreeLodFade;\nuniform float uTreeWindTime;\nuniform float uTreeWindStrength;\nvarying float vTreeLodFade;'
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat treePhase = uTreeWindTime + instanceMatrix[3][0] * 0.0013 + instanceMatrix[3][2] * 0.0017;\n#else\nfloat treePhase = uTreeWindTime;\n#endif\nfloat treeWindWeight = smoothstep(-0.15, 0.72, normalize(position).y);\ntransformed.x += sin(treePhase + position.y * 0.19) * 0.22 * treeWindWeight * uTreeWindStrength * ' + wind + ';\ntransformed.z += cos(treePhase * 0.83 + position.y * 0.16) * 0.15 * treeWindWeight * uTreeWindStrength * ' + wind + ';'
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nfloat treeViewDistance = max(0.0, -mvPosition.z);\nfloat treeFadeIn = uTreeLodMin <= 0.0 ? 1.0 : smoothstep(uTreeLodMin, uTreeLodMin + uTreeLodFade, treeViewDistance);\nfloat treeFadeOut = 1.0 - smoothstep(uTreeLodMax - uTreeLodFade, uTreeLodMax, treeViewDistance);\nvTreeLodFade = clamp(treeFadeIn * treeFadeOut, 0.0, 1.0);'
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        '#include <common>\nvarying float vTreeLodFade;'
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <output_fragment>',
+        'float treeDither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);\nif (treeDither > vTreeLodFade) discard;\n#include <output_fragment>'
+      );
+      material.userData.treeLodShader = shader;
+    };
+    material.customProgramCacheKey = function() {
+      return 'skybound-tree-lod-' + minDistance + '-' + maxDistance + '-' + fadeDistance + '-' + wind;
+    };
   }
 
-  function placeTree(rec, x, h, z, s, ry, trunkY, canopyY, leanX, leanZ) {
-    if (rec.n >= rec.max) return false;
-    dummy.position.set(x, h + trunkY, z);
-    dummy.rotation.set(leanX || 0, ry, leanZ || 0);
-    dummy.scale.set(s, s, s);
-    dummy.updateMatrix();
-    rec.trunkInst.setMatrixAt(rec.n, dummy.matrix);
+  function makeTreeLodMaterial(baseMaterial, minDistance, maxDistance, fadeDistance, windFactor) {
+    const material = new THREE.MeshLambertMaterial({
+      color: baseMaterial.color.clone(),
+      map: baseMaterial.map || null,
+      side: baseMaterial.side,
+      transparent: false
+    });
+    installTreeLodShader(material, minDistance, maxDistance, fadeDistance, windFactor);
+    return material;
+  }
 
-    dummy.position.set(x, h + canopyY, z);
-    dummy.rotation.set(0, ry, 0);
-    dummy.updateMatrix();
-    rec.canopyInst.setMatrixAt(rec.n, dummy.matrix);
+  function makeInstancedPair(trunkGeo, trunkMat, canopyGeo, canopyMat, maxCount, midGeo, farGeo) {
+    return {
+      trunkGeo, trunkMat, canopyGeo, canopyMat, midGeo, farGeo,
+      records: new Float32Array(maxCount * 9),
+      islandIndices: new Uint16Array(maxCount),
+      n: 0, max: maxCount, batches: []
+    };
+  }
+
+  function placeTree(rec, x, h, z, s, ry, trunkY, canopyY, leanX, leanZ, islandIndex) {
+    if (rec.n >= rec.max) return false;
+    const i = rec.n, o = i * 9;
+    rec.records[o] = x;
+    rec.records[o + 1] = h;
+    rec.records[o + 2] = z;
+    rec.records[o + 3] = s;
+    rec.records[o + 4] = ry;
+    rec.records[o + 5] = trunkY;
+    rec.records[o + 6] = canopyY;
+    rec.records[o + 7] = leanX || 0;
+    rec.records[o + 8] = leanZ || 0;
+    rec.islandIndices[i] = Math.max(0, Math.min(WORLD_ISLANDS.length - 1, islandIndex || 0));
     rec.n++;
     return true;
   }
 
-  function finalizePair(rec) {
-    rec.trunkInst.count = rec.n;
-    rec.canopyInst.count = rec.n;
-    rec.trunkInst.instanceMatrix.needsUpdate = true;
-    rec.canopyInst.instanceMatrix.needsUpdate = true;
-    scene.add(rec.trunkInst, rec.canopyInst);
+  function createIslandLodMesh(geometry, material, sourceMesh, count, name) {
+    const mesh = new THREE.InstancedMesh(geometry, material, 0);
+    mesh.instanceMatrix = sourceMesh.instanceMatrix;
+    mesh.instanceColor = sourceMesh.instanceColor;
+    mesh.count = count;
+    mesh.name = name;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.frustumCulled = true;
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+
+  function finalizePair(rec, speciesName) {
+    const counts = new Uint32Array(WORLD_ISLANDS.length);
+    for (let i = 0; i < rec.n; i++) counts[rec.islandIndices[i]]++;
+    const offsets = new Uint32Array(WORLD_ISLANDS.length);
+    const grouped = counts.map((count) => new Float32Array(count * 9));
+    for (let i = 0; i < rec.n; i++) {
+      const islandIndex = rec.islandIndices[i];
+      const src = i * 9, dst = offsets[islandIndex]++ * 9;
+      grouped[islandIndex].set(rec.records.subarray(src, src + 9), dst);
+    }
+
+    rec.batches = [];
+    for (let islandIndex = 0; islandIndex < counts.length; islandIndex++) {
+      const count = counts[islandIndex];
+      if (!count) continue;
+      const trunkInst = new THREE.InstancedMesh(rec.trunkGeo, rec.trunkMat, count);
+      const canopyInst = new THREE.InstancedMesh(rec.canopyGeo, rec.canopyMat, count);
+      trunkInst.castShadow = false;
+      canopyInst.castShadow = false;
+      trunkInst.frustumCulled = true;
+      canopyInst.frustumCulled = true;
+
+      const data = grouped[islandIndex];
+      for (let i = 0; i < count; i++) {
+        const o = i * 9;
+        const x = data[o], h = data[o + 1], z = data[o + 2], scale = data[o + 3], yaw = data[o + 4];
+        const trunkY = data[o + 5], canopyY = data[o + 6], leanX = data[o + 7], leanZ = data[o + 8];
+        dummy.position.set(x, h + trunkY, z);
+        dummy.rotation.set(leanX, yaw, leanZ);
+        dummy.scale.set(scale, scale, scale);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x, h + canopyY, z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix();
+        canopyInst.setMatrixAt(i, dummy.matrix);
+
+        const variation = ((i * 37 + islandIndex * 101) % 1000) / 1000;
+        const tone = 0.84 + variation * 0.18;
+        treeTempColor.setRGB(tone, Math.min(1, tone * (0.98 + variation * 0.08)), Math.min(1, tone * (0.94 + variation * 0.07)));
+        canopyInst.setColorAt(i, treeTempColor);
+        const barkTone = 0.90 + variation * 0.12;
+        treeTempColor.setRGB(barkTone, barkTone * 0.96, barkTone * 0.91);
+        trunkInst.setColorAt(i, treeTempColor);
+      }
+      trunkInst.instanceMatrix.needsUpdate = true;
+      canopyInst.instanceMatrix.needsUpdate = true;
+      if (trunkInst.instanceColor) trunkInst.instanceColor.needsUpdate = true;
+      if (canopyInst.instanceColor) canopyInst.instanceColor.needsUpdate = true;
+      trunkInst.computeBoundingSphere();
+      canopyInst.computeBoundingSphere();
+
+      const midMat = makeTreeLodMaterial(rec.canopyMat, 1650, 7500, 350, 0.48);
+      const farMat = makeTreeLodMaterial(rec.canopyMat, 7150, 20000, 900, 0.0);
+      const midInst = createIslandLodMesh(rec.midGeo, midMat, canopyInst, count, speciesName + ' mid LOD island ' + islandIndex);
+      const farInst = createIslandLodMesh(rec.farGeo, farMat, canopyInst, count, speciesName + ' far LOD island ' + islandIndex);
+      trunkInst.name = speciesName + ' trunks island ' + islandIndex;
+      canopyInst.name = speciesName + ' close canopy island ' + islandIndex;
+      scene.add(trunkInst, canopyInst, midInst, farInst);
+      rec.batches.push({ islandIndex, n: count, trunkInst, canopyInst, midInst, farInst });
+      grouped[islandIndex] = null;
+    }
+    rec.records = null;
+    rec.islandIndices = null;
   }
 
   const barkMat = new THREE.MeshLambertMaterial({ color: 0x5c4028 });
   const paleBarkMat = new THREE.MeshLambertMaterial({ color: 0x9c8259 });
+  installTreeLodShader(barkMat, 0, 2000, 350, 0.0);
+  installTreeLodShader(paleBarkMat, 0, 2000, 350, 0.0);
 
-  // Pine / conifer — dense hillside forest
   const pineFoliageTex = makeFoliageTexture('#234d2b', '#183a20');
+  const pineCanopyMat = new THREE.MeshLambertMaterial({ color: 0x2f6b3a, map: pineFoliageTex });
+  installTreeLodShader(pineCanopyMat, 0, 2000, 350, 0.90);
   const pine = makeInstancedPair(
     new THREE.CylinderGeometry(1.2, 1.6, 8, 6), barkMat,
-    new THREE.ConeGeometry(7, 16, 7), new THREE.MeshLambertMaterial({ color: 0x2f6b3a, map: pineFoliageTex }),
-    48000
+    new THREE.ConeGeometry(7, 16, 7), pineCanopyMat, 58000,
+    new THREE.ConeGeometry(7, 16, 5), new THREE.ConeGeometry(7, 16, 3)
   );
 
-  // Round-canopy deciduous — lowland forest edges and city surrounds
   const decidFoliageTex = makeFoliageTexture('#4f8f3f', '#3f7a32');
+  const decidCanopyMat = new THREE.MeshLambertMaterial({ color: 0x5c9c4a, map: decidFoliageTex });
+  installTreeLodShader(decidCanopyMat, 0, 2000, 350, 0.90);
   const decid = makeInstancedPair(
     new THREE.CylinderGeometry(0.9, 1.2, 6.5, 6), barkMat,
-    new THREE.SphereGeometry(5, 8, 7), new THREE.MeshLambertMaterial({ color: 0x5c9c4a, map: decidFoliageTex }),
-    25000
+    new THREE.SphereGeometry(5, 8, 7), decidCanopyMat, 36000,
+    new THREE.SphereGeometry(5, 6, 5), new THREE.SphereGeometry(5, 4, 3)
   );
-  // A smaller autumn-toned subset of the same species, for color variety
+
   const autumnFoliageTex = makeFoliageTexture('#c98a3a', '#a86a28');
+  const autumnCanopyMat = new THREE.MeshLambertMaterial({ color: 0xd19a4a, map: autumnFoliageTex });
+  installTreeLodShader(autumnCanopyMat, 0, 2000, 350, 0.90);
   const autumn = makeInstancedPair(
     new THREE.CylinderGeometry(0.9, 1.2, 6.5, 6), barkMat,
-    new THREE.SphereGeometry(5, 8, 7), new THREE.MeshLambertMaterial({ color: 0xd19a4a, map: autumnFoliageTex }),
-    7000
+    new THREE.SphereGeometry(5, 8, 7), autumnCanopyMat, 10000,
+    new THREE.SphereGeometry(5, 6, 5), new THREE.SphereGeometry(5, 4, 3)
   );
 
-  // Palms — coastal fringe right above the beach
   const palmFoliageTex = makeFoliageTexture('#2f8f4a', '#25703a');
+  const palmCanopyMat = new THREE.MeshLambertMaterial({ color: 0x35a05a, map: palmFoliageTex });
+  installTreeLodShader(palmCanopyMat, 0, 2000, 350, 0.72);
   const palm = makeInstancedPair(
     new THREE.CylinderGeometry(0.42, 0.6, 9, 6), paleBarkMat,
-    new THREE.SphereGeometry(3.4, 8, 6), new THREE.MeshLambertMaterial({ color: 0x35a05a, map: palmFoliageTex }),
-    6500
+    new THREE.SphereGeometry(3.4, 8, 6), palmCanopyMat, 8000,
+    new THREE.SphereGeometry(3.4, 6, 5), new THREE.SphereGeometry(3.4, 4, 3)
   );
-
   function forestZoneFactor(x, z) {
     let f = 0;
     FOREST_ZONES.forEach(zone => {
@@ -2896,7 +3034,7 @@ function makeSatelliteGroundTexture() {
   const ISL_AREA = WORLD_ISLANDS.reduce((a,b)=>a+b.area,0);
 
   // Individual biome-aware tree placement; no seed clusters or cluster-size targets.
-  function tryPlaceSingleTree(x,z) {
+  function tryPlaceSingleTree(x,z,islandIndex) {
     if (islandT(x,z)<0) return false;
     const h=terrainHeightAt(x,z);
     if (h>260 || hardZoneFactor(x,z)>0.05) return false;
@@ -2904,7 +3042,7 @@ function makeSatelliteGroundTexture() {
     if (h<WATER_LEVEL+9) {
       if (h<WATER_LEVEL+2 || Math.random()>0.48) return false;
       const lean=(Math.random()-0.5)*0.35;
-      return placeTree(palm,x,h,z,scale*0.92,yaw,4.5,9.2,lean,lean*0.6);
+      return placeTree(palm,x,h,z,scale*0.92,yaw,4.5,9.2,lean,lean*0.6,islandIndex);
     }
     const plains=plainsFactor(x,z), forest=forestZoneFactor(x,z), dry=desertFactorAt(x,z), wet=swampFactorAt(x,z);
     if (dry>0.76 && Math.random()>0.14) return false;
@@ -2914,16 +3052,16 @@ function makeSatelliteGroundTexture() {
       if (Math.random()>accept) return false;
       let rec=Math.random()<0.16?autumn:decid;
       if (rec.n>=rec.max) rec=rec===decid?autumn:decid;
-      if (rec.n<rec.max) return placeTree(rec,x,h,z,scale,yaw,3.2,8.6);
-      if (pine.n<pine.max && h>18) return placeTree(pine,x,h,z,scale*0.9,yaw,4,14);
+      if (rec.n<rec.max) return placeTree(rec,x,h,z,scale,yaw,3.2,8.6,0,0,islandIndex);
+      if (pine.n<pine.max && h>18) return placeTree(pine,x,h,z,scale*0.9,yaw,4,14,0,0,islandIndex);
       return false;
     }
     let accept=(h<210?0.94:0.62)+forest*0.24;
     accept*=(1-plains*0.32)*(1-dry*0.88);
     if (Math.random()>Math.min(0.98,accept)) return false;
-    if (pine.n<pine.max) return placeTree(pine,x,h,z,scale,yaw,4,14);
+    if (pine.n<pine.max) return placeTree(pine,x,h,z,scale,yaw,4,14,0,0,islandIndex);
     const fallback=decid.n<decid.max?decid:(autumn.n<autumn.max?autumn:null);
-    return fallback?placeTree(fallback,x,h,z,scale*0.88,yaw,3.2,8.6):false;
+    return fallback?placeTree(fallback,x,h,z,scale*0.88,yaw,3.2,8.6,0,0,islandIndex):false;
   }
 
   while (pine.n+decid.n+autumn.n+palm.n<TOTAL_TARGET && attempts<TOTAL_TARGET*8) {
@@ -2933,15 +3071,15 @@ function makeSatelliteGroundTexture() {
     const isl=WORLD_ISLANDS[islandIndex];
     const x=isl.x0+Math.random()*(isl.x1-isl.x0);
     const z=isl.z0+Math.random()*(isl.z1-isl.z0);
-    tryPlaceSingleTree(x,z);
+    tryPlaceSingleTree(x,z,islandIndex);
   }
   console.info("[Caelvyr forests] independently distributed instances:",
     pine.n+decid.n+autumn.n+palm.n,"of",TOTAL_TARGET,"target");
   
-  finalizePair(pine);
-  finalizePair(decid);
-  finalizePair(autumn);
-  finalizePair(palm);
+  finalizePair(pine, 'pine');
+  finalizePair(decid, 'deciduous');
+  finalizePair(autumn, 'autumn');
+  finalizePair(palm, 'palm');
 
 
   // ================================================================
