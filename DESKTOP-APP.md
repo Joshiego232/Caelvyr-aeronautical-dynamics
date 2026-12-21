@@ -1,6 +1,6 @@
 # Caelvyr Linux and Chromebook Desktop App
 
-Caelvyr is being organized as a multi-file desktop application with separate renderer, Electron main-process and local server layers. The existing flight simulator is retained; its embedded HTML styles and scripts have been externalized into ordered files.
+Caelvyr is organized as a multi-file desktop application with separate renderer, Electron main-process and local server layers. The existing flight simulator is retained; its inline styles and scripts have been externalized into ordered source files.
 
 ## Project structure
 
@@ -9,32 +9,32 @@ windows-app/
   package.json
   src/
     main/
-      main.js                 Electron window and application lifecycle
+      main.js                       Electron window and application lifecycle
     server/
-      server.js               Local HTTP server and renderer hosting
-      api.js                  Profile, preferences and flight-log API
+      server.js                     Local HTTP server and renderer hosting
+      api.js                        Profile, preferences and flight-log API
     renderer/
-      index.html               Simulator document shell
-      desktop-hub.js           Desktop Flight Operations Hub UI
+      index.html                    Simulator document shell
+      desktop-hub.js                Desktop Flight Operations Hub UI
       caelvyr/
         styles/
-          inline-001.css
-          inline-002.css
-          inline-003.css
-          features/
-            premium-flight-deck.css
+          base-hud.css
+          livery-and-controls.css
+          caelvyr-theme.css
+          features/premium-flight-deck.css
         scripts/
-          inline-001.js
-          inline-002.js
-          inline-003.js
-          features/
-            premium-flight-systems.js
-      ... original simulator assets, kept at their relative paths
+          vendor/three-r128.js
+          vendor/gltf-loader-r128.js
+          engine/simulator-runtime.js
+          features/premium-flight-systems.js
+        ... original simulator media and assets
   test/
     backend.test.js
 ~~~
 
-The HTML entry now links to three extracted stylesheets and three ordered JavaScript runtime files. The V1.1.0 premium flight-deck CSS and scenery/flight-systems JavaScript are separate feature files. Classic script loading is intentionally retained for now because the legacy simulator shares global symbols and initialization order across its runtime scripts; this avoids changing flight behavior during the file split.
+The renderer HTML now references three stylesheets and three ordered JavaScript runtime files. The embedded Three.js r128 library and glTF loader are separate vendor files; Caelvyr's shell/HUD styles are separate CSS files; the V1.1.0 premium flight-deck theme and terrain/hangar systems are independent feature files.
+
+The legacy simulator runtime remains a classic script rather than being rewritten as ES modules in this pass. It shares many global functions and initialization dependencies. Keeping it as an ordered runtime file avoids changing flight behavior during the structural split. The next source-refactoring stage can split its aircraft, terrain, weather, controls, airport and flight-physics systems behind explicit interfaces.
 
 ## Run the desktop app from Linux or Chromebook Linux
 
