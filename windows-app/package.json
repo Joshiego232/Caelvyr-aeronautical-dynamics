@@ -36,15 +36,28 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "Caelvyr-Aeronautical-Dynamics-Setup-${version}.${ext}"
     },
     "linux": {
       "target": [
-        { "target": "deb", "arch": ["x64", "arm64"] },
-        { "target": "AppImage", "arch": ["x64"] }
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "category": "Game",
       "maintainer": "Skybound Systems",
@@ -52,5 +65,7 @@
       "description": "Caelvyr Aeronautical Dynamics flight simulator with a local desktop data service.",
       "artifactName": "Caelvyr-Aeronautical-Dynamics-${version}-${arch}.${ext}"
     }
-  }
+  },
+  "author": "Skybound Systems",
+  "homepage": "https://github.com/Joshiego232/Caelvyr-aeronautical-dynamics"
 }
