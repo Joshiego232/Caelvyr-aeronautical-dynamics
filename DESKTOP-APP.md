@@ -36,6 +36,20 @@ The renderer HTML now references three stylesheets and three ordered JavaScript 
 
 The legacy simulator runtime remains a classic script rather than being rewritten as ES modules in this pass. It shares many global functions and initialization dependencies. Keeping it as an ordered runtime file avoids changing flight behavior during the structural split. The next source-refactoring stage can split its aircraft, terrain, weather, controls, airport and flight-physics systems behind explicit interfaces.
 
+## V1.2.0 terrain and vegetation rendering
+
+The graphics overhaul keeps the existing world and flight systems while increasing visual density through more efficient rendering:
+
+- The vegetation system has a 112,000-instance target across pine, deciduous, autumn and palm trees.
+- Tree instances are grouped by island for coarse frustum culling. Close, mid-distance and distant canopy meshes share instance transforms and switch through distance-based dithered LOD transitions.
+- Foliage uses layered 128×128 procedural textures, per-instance colour variation and shared wind animation. Tree meshes do not cast individual real-time shadows.
+- Lightweight instanced grass tufts populate airport shoulders and nearby open plains; their count follows the graphics preset.
+- Terrain satellite texture budgets scale between 2048, 3072 and 4096 pixels, with anisotropy and procedural surface detail adjusted by preset.
+- Forest density is a separate Natural / Heavy / Very Heavy preference, so choosing a lower graphics preset does not automatically thin the forests.
+- Adaptive resolution monitors sustained frame rate and lowers internal render resolution when needed, then gradually recovers it when performance improves.
+
+The adaptive scaler is a safeguard, not a promise of a fixed frame rate: actual performance depends on the Chromebook GPU, Crostini graphics stack, memory and display resolution. The terrain texture size is selected during startup, so restart after changing to a preset with a different texture budget.
+
 ## Run the desktop app from Linux or Chromebook Linux
 
 The multi-file renderer is committed to this branch, so a normal local run does not need the Android ZIP to be extracted again:
