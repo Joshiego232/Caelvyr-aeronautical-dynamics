@@ -32,9 +32,12 @@ def is_executable_script(attrs: str) -> bool:
     if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
         return False
     script_type = attr_value(attrs, "type").strip().lower()
-    return script_type in (
-        "", "text/javascript", "application/javascript", "module",
-        "text/ecmascript", "application/ecmascript",
+    return (
+        not script_type
+        or script_type == "module"
+        or script_type.startswith("text/javascript")
+        or script_type.startswith("application/javascript")
+        or script_type in ("text/ecmascript", "application/ecmascript", "text/babel")
     )
 
 
@@ -143,7 +146,9 @@ def split_html(input_html: Path, output_dir: Path, assets_dir: Path) -> dict[str
 
     html = SCRIPT_RE.sub(replace_script, html)
     if counts["scripts"] == 0:
-        raise SystemExit("No executable inline scripts were found to split.")
+        print("No inline executable scripts found; existing external script files were retained.")
+        for tag in re.findall(r"<script\\b[^>]*>", input_html.read_text(encoding="utf-8"), re.IGNORECASE):
+            print("  retained script tag:", tag[:240])
 
     (output_dir / "index.html").write_text(html, encoding="utf-8")
     manifest = [
