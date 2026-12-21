@@ -35,6 +35,14 @@ The Android application is distributed as an APK package.
 
 Only install APKs from sources you trust.
 
+## Linux and Chromebook desktop edition
+
+A Linux desktop package is being added alongside the existing Android and Windows builds. The desktop edition keeps the simulator assets from the Android project and runs them inside the Electron desktop shell. It also adds a local Express API for a pilot profile, desktop preferences and a manual flight log.
+
+The Linux workflow is **Build Caelvyr Linux and Chromebook Packages**. It produces Debian packages for x86_64 and ARM64, plus an x86_64 AppImage. On ChromeOS, use the Debian package that matches the Chromebook CPU from its Linux development environment.
+
+The desktop profile and flight records are stored locally on the device. The first desktop release does not include cloud accounts, cross-device synchronization or automatic flight telemetry logging. See [DESKTOP-APP.md](DESKTOP-APP.md) for development and installation details.
+
 ## Project Status
 
 Caelvyr Aeronautical Dynamics is an evolving flight simulation project. The available functionality and supported devices may vary by release. Consult the release notes for information about individual versions and their changes.
