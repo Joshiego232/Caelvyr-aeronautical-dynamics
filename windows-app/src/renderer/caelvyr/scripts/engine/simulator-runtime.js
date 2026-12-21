@@ -2918,7 +2918,7 @@ function makeSatelliteGroundTexture() {
     const counts = new Uint32Array(WORLD_ISLANDS.length);
     for (let i = 0; i < rec.n; i++) counts[rec.islandIndices[i]]++;
     const offsets = new Uint32Array(WORLD_ISLANDS.length);
-    const grouped = counts.map((count) => new Float32Array(count * 9));
+    const grouped = Array.from(counts, (count) => new Float32Array(count * 9));
     for (let i = 0; i < rec.n; i++) {
       const islandIndex = rec.islandIndices[i];
       const src = i * 9, dst = offsets[islandIndex]++ * 9;
