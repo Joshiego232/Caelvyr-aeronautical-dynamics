@@ -9042,9 +9042,9 @@ function makeSatelliteGroundTexture() {
   // ================================================================
   // Caelvyr mobile launch shell, settings hub, wizard flow and updater.
   // ================================================================
-  const CV_APP_VERSION_FALLBACK = '1.2.0';
+  const CV_APP_VERSION_FALLBACK = '1.2.1';
   const CV_REPO_KEY = 'caelvyrUpdateRepository';
-  const CV_LOCAL_CHANGELOG = 'V1.2.0 — FOREST & TERRAIN GRAPHICS OVERHAUL\n• Increased the world tree-instance target to 112,000 across pine, deciduous, autumn and palm species.\n• Added island-scoped vegetation batches with close, middle and distant tree LODs.\n• Added textured foliage variation, subtle wind animation and low-cost airport grass clusters.\n• Added 2K/3K/4K terrain texture budgets, preset-based anisotropy and terrain detail.\n• Added independent Natural, Heavy and Very Heavy forest density settings.\n• Added adaptive render resolution for steadier performance on lower-end Chromebooks.\n• Preserved the existing aircraft, flight physics, airports, cities and offline simulator systems.';
+  const CV_LOCAL_CHANGELOG = 'V1.2.1 — THREE.JS R128 VEGETATION FIX\n• Fixed tree trunk, canopy, LOD and grass instance bounds using APIs supported by the bundled Three.js r128 renderer.\n• Kept per-island and grass frustum culling enabled with calculated instance bounds.\n• Includes the V1.2.0 forest and terrain graphics overhaul.\n• Increased the world tree-instance target to 112,000 across pine, deciduous, autumn and palm species.\n• Added island-scoped vegetation batches with close, middle and distant tree LODs.\n• Added textured foliage variation, subtle wind animation and low-cost airport grass clusters.\n• Added 2K/3K/4K terrain texture budgets, preset-based anisotropy and terrain detail.\n• Added independent Natural, Heavy and Very Heavy forest density settings.\n• Added adaptive render resolution for steadier performance on lower-end Chromebooks.\n• Preserved the existing aircraft, flight physics, airports, cities and offline simulator systems.';
   let cvCurrentUpdateAsset = null;
   let cvBootStarted = false;
   let cvPreviousSettingsContext = 'title';
