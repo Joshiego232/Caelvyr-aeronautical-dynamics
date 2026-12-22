@@ -103,6 +103,48 @@ try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8299a8);
   scene.fog = new THREE.Fog(0x8299a8, Q.fogNear, Q.fogFar);
+  const skyFogColorClear = new THREE.Color(0x8299a8);
+  const skyFogColorStorm = new THREE.Color(0x607482);
+  const skyAtmosphereUniforms = {
+    uStorm: { value: 0 },
+    uSunDirection: { value: new THREE.Vector3(600, 900, 300).normalize() }
+  };
+  // One low-poly, camera-following sky dome gives the world a proper zenith-to-horizon
+  // gradient and a soft sun glow without cloud meshes, skybox assets or extra passes.
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 32, 18),
+    new THREE.ShaderMaterial({
+      uniforms: skyAtmosphereUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: false,
+      fog: false,
+      vertexShader: 'varying vec3 vSkyDirection; void main(){ vSkyDirection = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: [
+        'uniform float uStorm;',
+        'uniform vec3 uSunDirection;',
+        'varying vec3 vSkyDirection;',
+        'void main(){',
+        '  vec3 direction = normalize(vSkyDirection);',
+        '  float height = clamp(direction.y, -0.18, 1.0);',
+        '  float vertical = smoothstep(-0.12, 0.76, height);',
+        '  vec3 horizon = mix(vec3(0.73,0.83,0.88), vec3(0.43,0.53,0.61), uStorm);',
+        '  vec3 zenith = mix(vec3(0.17,0.34,0.52), vec3(0.19,0.29,0.38), uStorm);',
+        '  vec3 colour = mix(horizon, zenith, vertical);',
+        '  float haze = exp(-abs(height) * 8.0);',
+        '  colour = mix(colour, mix(vec3(0.80,0.86,0.87), vec3(0.54,0.63,0.68), uStorm), haze * 0.18);',
+        '  float sunDot = max(dot(direction, normalize(uSunDirection)), 0.0);',
+        '  float glow = pow(sunDot, 34.0) * 0.10 + pow(sunDot, 220.0) * 0.26;',
+        '  colour += vec3(1.0,0.78,0.57) * glow * (1.0 - uStorm * 0.62);',
+        '  gl_FragColor = vec4(colour, 1.0);',
+        '}'
+      ].join('\n')
+    })
+  );
+  skyDome.name = 'Skybound Atmospheric Sky';
+  skyDome.renderOrder = -1000;
+  skyDome.frustumCulled = false;
+  scene.add(skyDome);
 
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.5, Q.far);
 
@@ -900,11 +942,15 @@ function makeSatelliteGroundTexture() {
         if (!landMask[i]) continue;
         const dx = heights[i - 1] - heights[i + 1];
         const dz = heights[i - sampleSize] - heights[i + sampleSize];
-        const shade = Math.max(0.70, Math.min(1.16, 0.985 + dx * 0.00125 + dz * 0.0010));
+        const slope = Math.sqrt(dx * dx + dz * dz);
+        // Directional relief plus a restrained rocky-face tone makes ridges and headlands
+        // read clearly from altitude while keeping the satellite colours natural.
+        const shade = Math.max(0.66, Math.min(1.21, 0.975 + dx * 0.00148 + dz * 0.00118));
+        const rockyFace = sstep(34, 155, slope) * sstep(82, 205, heights[i]) * 0.075;
         const o = i * 4;
-        img.data[o] = Math.min(255, img.data[o] * shade);
-        img.data[o + 1] = Math.min(255, img.data[o + 1] * shade);
-        img.data[o + 2] = Math.min(255, img.data[o + 2] * shade);
+        img.data[o] = Math.min(255, img.data[o] * shade * (1 - rockyFace * 0.10));
+        img.data[o + 1] = Math.min(255, img.data[o + 1] * shade * (1 - rockyFace * 0.035));
+        img.data[o + 2] = Math.min(255, img.data[o + 2] * shade * (1 + rockyFace * 0.025));
       }
     }
     bctx.putImageData(img, 0, 0);
@@ -1155,6 +1201,7 @@ function makeSatelliteGroundTexture() {
 
   // Biome palette
   const sandColor = new THREE.Color(0xd9c48f);
+  const wetSandColor = new THREE.Color(0x9f9b7a);
   const dirtColor = new THREE.Color(0x9c8563);
   const grassColor = new THREE.Color(0x6aa84f);
   const plainsColor = new THREE.Color(0x9cb84a);
@@ -1173,6 +1220,10 @@ function makeSatelliteGroundTexture() {
     if (h < WATER_LEVEL + 8) {
       const t = THREE.MathUtils.clamp((h - WATER_LEVEL) / 8, 0, 1);
       const beach = sandColor.clone().lerp(grassColor, t * 0.24);
+      // Darker damp sand hugs the waterline, then grades into the pale dry beach.
+      const wetEdge = 1 - sstep(WATER_LEVEL + 0.8, WATER_LEVEL + 5.5, h);
+      beach.lerp(wetSandColor, wetEdge * 0.19);
+      beach.offsetHSL(Math.sin(x * 0.003 + z * 0.002) * 0.004, 0, Math.sin(z * 0.004 - x * 0.002) * 0.018);
       // Rocky headlands get a thin, darker shoreline instead of an endless pale beach.
       if (cliffCoastFactor(x, z) > 0.52 && islandT(x, z) > -0.08 && h > WATER_LEVEL + 2)
         beach.lerp(rockColor, 0.20 * cliffCoastFactor(x, z));
@@ -1296,9 +1347,44 @@ function makeSatelliteGroundTexture() {
   // ---------- Water ----------
   const waterGeo = new THREE.PlaneGeometry(TERRAIN_SIZE * 1.4, TERRAIN_SIZE * 1.4);
   waterGeo.rotateX(-Math.PI / 2);
-  const waterMat = new THREE.MeshLambertMaterial({ color: 0x2a6fa8, transparent: true, opacity: 0.85 });
+  // A reusable tiled ocean texture supplies fine wind ripples; Phong highlights add
+  // inexpensive glints without a reflection camera or another render pass.
+  const waterCanvas = document.createElement('canvas');
+  waterCanvas.width = waterCanvas.height = 256;
+  const waterCtx = waterCanvas.getContext('2d');
+  const oceanGradient = waterCtx.createLinearGradient(0, 0, 256, 256);
+  oceanGradient.addColorStop(0, '#245f7c');
+  oceanGradient.addColorStop(0.52, '#174e70');
+  oceanGradient.addColorStop(1, '#103e60');
+  waterCtx.fillStyle = oceanGradient;
+  waterCtx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 92; i++) {
+    const x = (i * 71 + 17) % 256, y = (i * 43 + 29) % 256;
+    const len = 12 + ((i * 19) % 48);
+    waterCtx.strokeStyle = i % 3 === 0 ? 'rgba(180,220,232,0.16)' : 'rgba(5,35,58,0.18)';
+    waterCtx.lineWidth = 0.45 + (i % 4) * 0.22;
+    waterCtx.beginPath();
+    waterCtx.moveTo(x, y);
+    waterCtx.quadraticCurveTo(x + len * 0.48, y - 2.5 + (i % 5), x + len, y + Math.sin(i) * 2.4);
+    waterCtx.stroke();
+  }
+  for (let i = 0; i < 1250; i++) {
+    const x = (i * 97) % 256, y = (i * 53) % 256;
+    waterCtx.fillStyle = i % 2 ? 'rgba(190,224,235,0.055)' : 'rgba(3,28,49,0.07)';
+    waterCtx.fillRect(x, y, 1 + (i % 2), 1);
+  }
+  const waterTexture = new THREE.CanvasTexture(waterCanvas);
+  waterTexture.wrapS = waterTexture.wrapT = THREE.RepeatWrapping;
+  waterTexture.repeat.set(175, 175);
+  waterTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const waterMat = new THREE.MeshPhongMaterial({
+    color: 0xc1dce3, map: waterTexture, transparent: true, opacity: 0.92,
+    specular: 0xa8d6e7, shininess: 88, depthWrite: false, side: THREE.DoubleSide
+  });
   const water = new THREE.Mesh(waterGeo, waterMat);
+  water.name = 'Skybound Reflective Ocean';
   water.position.y = WATER_LEVEL;
+  water.renderOrder = 1;
   scene.add(water);
 
   // Interpolate the terrain mesh's own triangles so river ribbons sit flush on the rendered surface,
@@ -1578,6 +1664,9 @@ function makeSatelliteGroundTexture() {
     plan.piers.forEach((p) => {
       const L = p.v1 - p.v0;
       rect(BLD, p.u, (p.v0 + p.v1) / 2, p.w, L, 0.5, 13, 0x6f95ab, { uoff: rnd(0, 1), cw: 4, ch: 4.5 });
+      // Long glazed sides make each concourse pier read as a passenger bridge rather than a solid block.
+      rect(BLD, p.u - p.w / 2 - 0.28, (p.v0 + p.v1) / 2, 0.52, L * 0.86, 3.8, 5.2, 0x537d91, plain);
+      rect(BLD, p.u + p.w / 2 + 0.28, (p.v0 + p.v1) / 2, 0.52, L * 0.86, 3.8, 5.2, 0x537d91, plain);
       rect(BLD, p.u, (p.v0 + p.v1) / 2, p.w + 8, L + 6, 13.5, 1.2, 0xdfe3e5, plain);
     });
     plan.gates.forEach((g) => {
@@ -1599,6 +1688,22 @@ function makeSatelliteGroundTexture() {
         case 'terminal': {
           rect(BLD, b.u, b.v, b.wu, b.wv, 0.5, b.h, 0x5f8aa3, { uoff: rnd(0, 1), cw: 5, ch: 5.5, roof: 0xd5dadc });
           rect(BLD, b.u, b.v, b.wu + 14, b.wv + 16, b.h + 0.5, 1.4, 0xe3e6e7, plain);
+          const facadeV = b.v - b.wv / 2 - 0.42;
+          // Tall curtain glazing, structural mullions and a projecting passenger drop-off canopy.
+          rect(BLD, b.u, facadeV, b.wu * 0.90, 0.55, 0.5 + b.h * 0.20, b.h * 0.56, 0x3e687f, plain);
+          const bays = Math.max(4, Math.min(18, Math.round(b.wu / 32)));
+          for (let i = 0; i <= bays; i++) {
+            const u = b.u - b.wu * 0.43 + (b.wu * 0.86 * i / bays);
+            rect(BLD, u, facadeV - 0.08, 0.62, 0.82, 0.5 + b.h * 0.18, b.h * 0.60, 0xc7d1d4, plain);
+          }
+          rect(BLD, b.u, facadeV - 0.12, b.wu * 0.90, 0.9, 0.5 + b.h * 0.48, 0.55, 0xd8e0e2, plain);
+          rect(BLD, b.u, b.v - b.wv / 2 - 6.5, b.wu * 0.72, 12, 0.5 + b.h * 0.13, 1.1, 0xd5dcdf, plain);
+          // Small rooftop plant housings add scale at close range without creating new draw calls.
+          const hvac = Math.max(2, Math.min(5, Math.floor(b.wu / 125)));
+          for (let i = 0; i < hvac; i++) {
+            const u = b.u - b.wu * 0.30 + i * (b.wu * 0.60 / Math.max(1, hvac - 1));
+            rect(BLD, u, b.v, 7, 5, b.h + 2.0, 1.5, 0x77848a, plain);
+          }
           if (!b.linear) {
             for (let i = 0; i < 6; i++) rect(BLD, b.u + (i - 2.5) * (b.wu / 6), b.v - b.wv / 2 - 6, 3, 0.6, 3, b.h * 0.9, 0xd0d5d7, plain);
           }
@@ -1613,7 +1718,14 @@ function makeSatelliteGroundTexture() {
         case 'hangar': {
           rect(BLD, b.u, b.v, b.wu, b.wv, 0.5, b.h * 0.72, 0xb8c0c4, { facade: 1, noTop: true });
           BLD.gable(ap.x + (b.u * cR + b.v * sR), g0 + 0.5 + b.h * 0.72, ap.z + (-b.u * sR + b.v * cR), b.wu, b.wv, b.h * 0.28, rot, 0x8a9399, false);
-          rect(BLD, b.u, b.v + b.wv / 2 + 0.2, b.wu * 0.82, 0.5, b.h * 0.6, 0.5, 0x4f5559, plain);
+          const doorV = b.v + b.wv / 2 + 0.38;
+          rect(BLD, b.u, doorV, b.wu * 0.80, 0.72, 0.5, b.h * 0.59, 0x46535c, plain);
+          const doorPanels = Math.max(3, Math.min(8, Math.floor(b.wu / 10)));
+          for (let i = 0; i <= doorPanels; i++) {
+            const u = b.u - b.wu * 0.40 + b.wu * 0.80 * i / doorPanels;
+            rect(BLD, u, doorV - 0.08, 0.42, 0.9, 0.5, b.h * 0.59, 0x9da8ad, plain);
+          }
+          rect(BLD, b.u, doorV - 0.1, b.wu * 0.84, 0.95, 0.5 + b.h * 0.59, 0.45, 0x879198, plain);
           break;
         }
         case 'cargo': {
@@ -3214,12 +3326,53 @@ function makeSatelliteGroundTexture() {
   installTreeLodShader(barkMat, 0, 2000, 350, 0.0);
   installTreeLodShader(paleBarkMat, 0, 2000, 350, 0.0);
 
+  // Shape foliage geometry itself instead of adding separate canopy meshes. The broadleaf
+  // crowns become softly lobed and the palm crown opens into a radial fan; instance counts
+  // and the existing distance LOD batches remain unchanged.
+  function makeNaturalCanopyGeometry(radius, radialSegments, heightSegments, seed, profile) {
+    const geometry = new THREE.SphereGeometry(radius, radialSegments, heightSegments);
+    const positions = geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+      const angle = Math.atan2(z, x);
+      const radial = Math.sqrt(x * x + z * z) / radius;
+      if (profile === 'palm') {
+        const frond = 0.78 + 0.22 * (0.5 + 0.5 * Math.cos(angle * 8 + seed));
+        const irregular = 1 + 0.025 * Math.sin(angle * 5 + seed);
+        positions.setXYZ(i, x * frond * irregular, y * 0.48 - radial * 0.48 + Math.cos(angle * 8 + seed) * 0.12 * radial, z * frond * irregular);
+      } else {
+        const lobes = 1 + 0.075 * Math.cos(angle * 5 + seed) * Math.pow(Math.max(0, radial), 0.8)
+          + 0.028 * Math.sin(angle * 3 + y * 0.75 + seed);
+        const crownHeight = 0.82 + 0.055 * Math.cos(angle * 4 + seed);
+        positions.setXYZ(i, x * lobes, y * crownHeight, z * lobes);
+      }
+    }
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+
+  function makeLayeredPineGeometry(radius, height, radialSegments, heightSegments) {
+    const geometry = new THREE.ConeGeometry(radius, height, radialSegments, heightSegments);
+    const positions = geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+      const angle = Math.atan2(z, x);
+      const lift = THREE.MathUtils.clamp((y + height * 0.5) / height, 0, 1);
+      const branchWave = (1 - lift) * (0.045 * Math.sin(angle * 5 + lift * 8) + 0.035 * Math.cos(angle * 8 - lift * 11));
+      positions.setXYZ(i, x * (1 + branchWave), y, z * (1 + branchWave));
+    }
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+
   const pineFoliageTex = makeFoliageTexture('#234d2b', '#183a20');
   const pineCanopyMat = new THREE.MeshLambertMaterial({ color: 0x2f6b3a, map: pineFoliageTex });
   installTreeLodShader(pineCanopyMat, 0, 2000, 350, 0.90);
   const pine = makeInstancedPair(
     new THREE.CylinderGeometry(1.2, 1.6, 8, 6), barkMat,
-    new THREE.ConeGeometry(7, 16, 7), pineCanopyMat, 58000,
+    makeLayeredPineGeometry(7, 16, 7, 5), pineCanopyMat, 58000,
     new THREE.ConeGeometry(7, 16, 5), new THREE.ConeGeometry(7, 16, 3)
   );
 
@@ -3228,7 +3381,7 @@ function makeSatelliteGroundTexture() {
   installTreeLodShader(decidCanopyMat, 0, 2000, 350, 0.90);
   const decid = makeInstancedPair(
     new THREE.CylinderGeometry(0.9, 1.2, 6.5, 6), barkMat,
-    new THREE.SphereGeometry(5, 8, 7), decidCanopyMat, 36000,
+    makeNaturalCanopyGeometry(5, 8, 7, 0.7, 'broadleaf'), decidCanopyMat, 36000,
     new THREE.SphereGeometry(5, 6, 5), new THREE.SphereGeometry(5, 4, 3)
   );
 
@@ -3237,7 +3390,7 @@ function makeSatelliteGroundTexture() {
   installTreeLodShader(autumnCanopyMat, 0, 2000, 350, 0.90);
   const autumn = makeInstancedPair(
     new THREE.CylinderGeometry(0.9, 1.2, 6.5, 6), barkMat,
-    new THREE.SphereGeometry(5, 8, 7), autumnCanopyMat, 10000,
+    makeNaturalCanopyGeometry(5, 8, 7, 2.1, 'broadleaf'), autumnCanopyMat, 10000,
     new THREE.SphereGeometry(5, 6, 5), new THREE.SphereGeometry(5, 4, 3)
   );
 
@@ -3246,7 +3399,7 @@ function makeSatelliteGroundTexture() {
   installTreeLodShader(palmCanopyMat, 0, 2000, 350, 0.72);
   const palm = makeInstancedPair(
     new THREE.CylinderGeometry(0.42, 0.6, 9, 6), paleBarkMat,
-    new THREE.SphereGeometry(3.4, 8, 6), palmCanopyMat, 8000,
+    makeNaturalCanopyGeometry(3.4, 8, 6, 0.4, 'palm'), palmCanopyMat, 8000,
     new THREE.SphereGeometry(3.4, 6, 5), new THREE.SphereGeometry(3.4, 4, 3)
   );
   function forestZoneFactor(x, z) {
@@ -3444,8 +3597,10 @@ function makeSatelliteGroundTexture() {
     const targetFar = THREE.MathUtils.lerp(Q.fogFar, Math.min(1500, Q.fogFar), currentTurbulence);
     scene.fog.near += (targetNear - scene.fog.near) * Math.min(1, dt * 1.15);
     scene.fog.far += (targetFar - scene.fog.far) * Math.min(1, dt * 1.15);
-    hemi.intensity = THREE.MathUtils.lerp(0.9, 0.38, currentTurbulence);
-    sun.intensity = THREE.MathUtils.lerp(1.1, 0.45, currentTurbulence);
+    skyAtmosphereUniforms.uStorm.value = currentTurbulence;
+    scene.fog.color.copy(skyFogColorClear).lerp(skyFogColorStorm, currentTurbulence);
+    hemi.intensity = THREE.MathUtils.lerp(0.68, 0.34, currentTurbulence);
+    sun.intensity = THREE.MathUtils.lerp(0.92, 0.42, currentTurbulence);
 
     lightningTimer -= dt * (0.45 + currentTurbulence * 1.8);
     if (lightningTimer <= 0 && currentTurbulence > 0.18) {
@@ -7950,6 +8105,10 @@ function makeSatelliteGroundTexture() {
     updateGlobalStorm(dt);
     treeWindUniforms.time.value += dt * (0.65 + currentTurbulence * 1.9);
     treeWindUniforms.strength.value = 0.42 + currentTurbulence * 0.82;
+    waterTexture.offset.x = (waterTexture.offset.x + dt * 0.0021) % 1;
+    waterTexture.offset.y = (waterTexture.offset.y + dt * 0.0009) % 1;
+    skyDome.position.copy(camera.position);
+    skyDome.scale.setScalar(Math.max(1200, camera.far * 0.94));
     updateAdaptiveResolution(dt);
     updateCityStreaming(dt);
     updateCityTileVisibility(dt);
