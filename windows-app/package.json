@@ -1,6 +1,6 @@
 {
   "name": "caelvyr-aeronautical-dynamics",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Caelvyr Aeronautical Dynamics by Skybound Systems",
   "main": "src/main/main.js",
