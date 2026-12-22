@@ -118,6 +118,68 @@ try {
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
 
+  // Lightweight in-simulator diagnostics. Press F3 to inspect performance without
+  // opening DevTools; counters are sampled at 2 Hz to avoid adding frame-loop work.
+  let webglContextLost = false;
+  let diagVisible = false;
+  let diagFrames = 0;
+  let diagWindowStart = performance.now();
+  let diagFps = 0;
+  let diagRenderMs = 0;
+  const diagPanel = document.createElement('section');
+  diagPanel.id = 'cv-render-diagnostics';
+  diagPanel.setAttribute('aria-live', 'polite');
+  diagPanel.style.cssText = 'display:none;position:fixed;top:12px;right:12px;z-index:100000;min-width:230px;padding:12px 14px;border:1px solid rgba(102,210,235,.55);border-radius:10px;background:rgba(5,16,27,.88);box-shadow:0 8px 30px rgba(0,0,0,.35);color:#e9f7ff;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;pointer-events:none;backdrop-filter:blur(10px);';
+  diagPanel.innerHTML = '<div style="font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.13em;color:#72d9ef;margin-bottom:7px">SKYBOUND / RENDER MONITOR</div><div id="cv-diag-status">WebGL: ACTIVE</div><div id="cv-diag-fps">FPS: --</div><div id="cv-diag-render">Render CPU: -- ms</div><div id="cv-diag-calls">Draw calls: --</div><div id="cv-diag-tris">Triangles: --</div><div id="cv-diag-memory">GPU resources: --</div><div id="cv-diag-quality">Quality: --</div><div style="margin-top:7px;color:#91a9b9">F3 · Toggle diagnostics</div>';
+  document.body.appendChild(diagPanel);
+  const diagValue = id => diagPanel.querySelector('#cv-diag-' + id);
+  function updateRenderDiagnostics() {
+    diagFrames++;
+    const now = performance.now();
+    if (now - diagWindowStart < 500) return;
+    diagFps = diagFrames * 1000 / Math.max(1, now - diagWindowStart);
+    diagFrames = 0;
+    diagWindowStart = now;
+    if (!diagVisible && !webglContextLost) return;
+    const info = renderer.info;
+    const status = diagValue('status');
+    if (status) status.textContent = webglContextLost ? 'WebGL: CONTEXT LOST — waiting for recovery' : 'WebGL: ACTIVE';
+    const fps = diagValue('fps');
+    if (fps) fps.textContent = 'FPS: ' + diagFps.toFixed(1);
+    const render = diagValue('render');
+    if (render) render.textContent = 'Render CPU: ' + diagRenderMs.toFixed(2) + ' ms';
+    const calls = diagValue('calls');
+    if (calls) calls.textContent = 'Draw calls: ' + info.render.calls;
+    const tris = diagValue('tris');
+    if (tris) tris.textContent = 'Triangles: ' + info.render.triangles.toLocaleString();
+    const memory = diagValue('memory');
+    if (memory) memory.textContent = 'GPU resources: ' + info.memory.geometries + ' geometries / ' + info.memory.textures + ' textures';
+    const quality = diagValue('quality');
+    if (quality) quality.textContent = 'Quality: ' + qualityKey.toUpperCase() + ' · resolution ' + (Q.res * adaptiveResolutionScale * 100).toFixed(0) + '%';
+  }
+  window.addEventListener('keydown', function(event) {
+    if (event.code !== 'F3' || event.repeat) return;
+    event.preventDefault();
+    diagVisible = !diagVisible;
+    diagPanel.style.display = diagVisible ? 'block' : 'none';
+    if (diagVisible) { diagFrames = 0; diagWindowStart = performance.now() - 500; }
+  }, true);
+  renderer.domElement.addEventListener('webglcontextlost', function(event) {
+    event.preventDefault();
+    webglContextLost = true;
+    diagPanel.style.display = 'block';
+    diagVisible = true;
+    const status = diagValue('status');
+    if (status) status.textContent = 'WebGL: CONTEXT LOST — waiting for recovery';
+  }, false);
+  renderer.domElement.addEventListener('webglcontextrestored', function() {
+    webglContextLost = false;
+    diagFrames = 0;
+    diagWindowStart = performance.now();
+    const status = diagValue('status');
+    if (status) status.textContent = 'WebGL: RESTORED';
+  }, false);
+
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
@@ -7829,7 +7891,12 @@ function makeSatelliteGroundTexture() {
     updateCityStreaming(dt);
     updateCityTileVisibility(dt);
     updateTouchUI();
-    renderer.render(scene, camera);
+    if (!webglContextLost) {
+      const diagRenderStart = performance.now();
+      renderer.render(scene, camera);
+      diagRenderMs = performance.now() - diagRenderStart;
+    }
+    updateRenderDiagnostics();
     } catch (err) {
       simCrashed = true;
       showFatalError(err);
