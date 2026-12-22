@@ -1745,23 +1745,86 @@ function makeSatelliteGroundTexture() {
     return h >>> 0;
   }
 
-  // Shared facade texture: white wall with a bluish window in the middle.
-  // Tiled by UV so one window = one ~3.4 m bay x ~3.6 m floor on every building.
+  // Shared high-detail city facade texture. One texture is reused by every
+  // merged city batch, so richer windows and cladding add no draw calls.
+  // The tile represents one repeating architectural bay on each building.
   const cityFacadeTex = (function () {
     const c = document.createElement('canvas');
-    c.width = 64; c.height = 64;
+    c.width = 256; c.height = 256;
     const x = c.getContext('2d');
-    x.fillStyle = '#ffffff';
-    x.fillRect(0, 0, 64, 64);
-    const g = x.createLinearGradient(0, 14, 0, 46);
-    g.addColorStop(0, '#6f8ba3');
-    g.addColorStop(1, '#3f566b');
-    x.fillStyle = g;
-    x.fillRect(13, 14, 38, 32);
-    x.fillStyle = 'rgba(255,255,255,0.35)';
-    x.fillRect(13, 14, 38, 3);
-    x.fillStyle = 'rgba(0,0,0,0.12)';
-    x.fillRect(0, 56, 64, 8);
+    const wall = x.createLinearGradient(0, 0, 256, 256);
+    wall.addColorStop(0, '#c8c9c2');
+    wall.addColorStop(0.48, '#aeb7b8');
+    wall.addColorStop(1, '#7f9095');
+    x.fillStyle = wall;
+    x.fillRect(0, 0, 256, 256);
+
+    // Fine concrete grain and restrained panel seams.
+    for (let i = 0; i < 520; i++) {
+      const px = (i * 73 + 19) % 256, py = (i * 139 + 41) % 256;
+      const alpha = 0.025 + ((i * 17) % 11) * 0.004;
+      x.fillStyle = i % 2 ? 'rgba(255,255,255,' + alpha + ')' : 'rgba(31,47,54,' + alpha + ')';
+      x.fillRect(px, py, 1 + (i % 3), 1);
+    }
+    x.fillStyle = 'rgba(44,59,66,0.20)';
+    x.fillRect(0, 0, 256, 7);
+    x.fillRect(0, 0, 7, 256);
+    x.fillStyle = 'rgba(255,255,255,0.22)';
+    x.fillRect(0, 7, 256, 2);
+    x.fillRect(7, 0, 2, 256);
+
+    // Deep-set glazing, layered reflections and visible metal mullions.
+    x.fillStyle = '#536b7b';
+    x.fillRect(29, 27, 198, 190);
+    x.fillStyle = '#263b4b';
+    x.fillRect(35, 33, 186, 178);
+    const glass = x.createLinearGradient(35, 33, 221, 211);
+    glass.addColorStop(0, '#91b8c8');
+    glass.addColorStop(0.28, '#527b91');
+    glass.addColorStop(0.62, '#304f66');
+    glass.addColorStop(1, '#172f43');
+    x.fillStyle = glass;
+    x.fillRect(39, 37, 178, 170);
+
+    // Sky reflection bands, kept subtle so windows do not look emissive.
+    x.save();
+    x.beginPath(); x.rect(39, 37, 178, 170); x.clip();
+    x.fillStyle = 'rgba(222,241,244,0.23)';
+    x.beginPath(); x.moveTo(39, 37); x.lineTo(93, 37); x.lineTo(39, 119); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(181,219,231,0.12)';
+    x.beginPath(); x.moveTo(126, 37); x.lineTo(157, 37); x.lineTo(76, 207); x.lineTo(53, 207); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(12,27,40,0.18)';
+    x.fillRect(39, 184, 178, 23);
+    x.restore();
+
+    // Structural mullions and horizontal floor divisions.
+    x.fillStyle = '#aeb9b9';
+    x.fillRect(124, 34, 7, 176);
+    x.fillRect(37, 119, 184, 6);
+    x.fillStyle = 'rgba(24,43,55,0.66)';
+    x.fillRect(126, 37, 2, 170);
+    x.fillRect(39, 121, 178, 2);
+
+    // Bright metal frame, sill and shadowed reveal.
+    x.strokeStyle = 'rgba(235,241,237,0.72)';
+    x.lineWidth = 3;
+    x.strokeRect(29.5, 27.5, 197, 190);
+    x.fillStyle = 'rgba(255,255,255,0.48)';
+    x.fillRect(28, 220, 200, 4);
+    x.fillStyle = 'rgba(28,43,51,0.30)';
+    x.fillRect(28, 225, 200, 5);
+
+    // Concrete spandrel band at the bottom of each repeating floor.
+    const band = x.createLinearGradient(0, 232, 0, 256);
+    band.addColorStop(0, '#9eaaab');
+    band.addColorStop(1, '#78898e');
+    x.fillStyle = band;
+    x.fillRect(0, 232, 256, 24);
+    x.fillStyle = 'rgba(255,255,255,0.24)';
+    x.fillRect(0, 232, 256, 2);
+    x.fillStyle = 'rgba(24,39,47,0.18)';
+    x.fillRect(0, 253, 256, 3);
+
     const t = new THREE.CanvasTexture(c);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
