@@ -12,6 +12,7 @@ try {
   // Three.js r128 compatibility: InstancedMesh has no computeBoundingSphere()
   // method. Older vegetation batches may still call it, so provide the same
   // instance-aware bounds calculation used by newer Three.js releases.
+  // The union math below is implemented locally for full r128 compatibility.
   if (THREE.InstancedMesh && !THREE.InstancedMesh.prototype.computeBoundingSphere) {
     THREE.InstancedMesh.prototype.computeBoundingSphere = function() {
       if (!this.geometry.boundingSphere) this.geometry.computeBoundingSphere();
