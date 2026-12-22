@@ -9,6 +9,33 @@ function showFatalError(err) {
   document.body.appendChild(div);
 }
 try {
+  // Three.js r128 compatibility: InstancedMesh has no computeBoundingSphere()
+  // method. Older vegetation batches may still call it, so provide the same
+  // instance-aware bounds calculation used by newer Three.js releases.
+  if (THREE.InstancedMesh && !THREE.InstancedMesh.prototype.computeBoundingSphere) {
+    THREE.InstancedMesh.prototype.computeBoundingSphere = function() {
+      if (!this.geometry.boundingSphere) this.geometry.computeBoundingSphere();
+      const instanceSphere = this.geometry.boundingSphere;
+      const matrix = new THREE.Matrix4();
+      const sphere = new THREE.Sphere();
+      const bounds = new THREE.Sphere();
+      let hasInstance = false;
+      for (let i = 0; i < this.count; i++) {
+        this.getMatrixAt(i, matrix);
+        sphere.copy(instanceSphere).applyMatrix4(matrix);
+        if (!hasInstance) {
+          bounds.copy(sphere);
+          hasInstance = true;
+        } else {
+          bounds.union(sphere);
+        }
+      }
+      if (!hasInstance) bounds.center.set(0, 0, 0), bounds.radius = 0;
+      this.boundingSphere = bounds;
+      return bounds;
+    };
+  }
+
   // ================================================================
   // Graphics quality + device detection (must exist before the renderer is created)
   // ================================================================
