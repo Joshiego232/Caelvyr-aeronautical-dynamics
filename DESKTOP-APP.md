@@ -36,6 +36,10 @@ The renderer HTML now references three stylesheets and three ordered JavaScript 
 
 The legacy simulator runtime remains a classic script rather than being rewritten as ES modules in this pass. It shares many global functions and initialization dependencies. Keeping it as an ordered runtime file avoids changing flight behavior during the structural split. The next source-refactoring stage can split its aircraft, terrain, weather, controls, airport and flight-physics systems behind explicit interfaces.
 
+## V1.2.1 Three.js r128 vegetation compatibility
+
+The 1.2.1 maintenance build calculates per-instance bounds for tree trunks, canopies, tree LODs and grass using Three.js r128-compatible geometry bounds. Frustum culling remains enabled.
+
 ## V1.2.0 terrain and vegetation rendering
 
 The graphics overhaul keeps the existing world and flight systems while increasing visual density through more efficient rendering:
