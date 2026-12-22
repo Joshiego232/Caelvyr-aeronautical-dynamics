@@ -22,12 +22,29 @@ try {
       let hasInstance = false;
       for (let i = 0; i < this.count; i++) {
         this.getMatrixAt(i, matrix);
-        sphere.copy(instanceSphere).applyMatrix4(matrix);
+        sphere.center.copy(instanceSphere.center).applyMatrix4(matrix);
+        sphere.radius = instanceSphere.radius * matrix.getMaxScaleOnAxis();
         if (!hasInstance) {
           bounds.copy(sphere);
           hasInstance = true;
         } else {
-          bounds.union(sphere);
+          const dx = sphere.center.x - bounds.center.x;
+          const dy = sphere.center.y - bounds.center.y;
+          const dz = sphere.center.z - bounds.center.z;
+          const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (distance + sphere.radius <= bounds.radius) continue;
+          if (distance + bounds.radius <= sphere.radius) {
+            bounds.copy(sphere);
+            continue;
+          }
+          const nextRadius = (bounds.radius + distance + sphere.radius) * 0.5;
+          if (distance > 0) {
+            const shift = (nextRadius - bounds.radius) / distance;
+            bounds.center.x += dx * shift;
+            bounds.center.y += dy * shift;
+            bounds.center.z += dz * shift;
+          }
+          bounds.radius = nextRadius;
         }
       }
       if (!hasInstance) bounds.center.set(0, 0, 0), bounds.radius = 0;
